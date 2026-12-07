@@ -34,7 +34,6 @@ jobs:
           python3 - << 'PYEOF'
           import os, zlib, struct
 
-          # 1. AndroidManifest.xml permissions & clean native theme (No WebView crash)
           manifest_path = "android/app/src/main/AndroidManifest.xml"
           if os.path.exists(manifest_path):
               with open(manifest_path, "r", encoding="utf-8") as f:
@@ -64,7 +63,6 @@ jobs:
               with open(manifest_path, "w", encoding="utf-8") as f:
                   f.write(xml)
 
-          # 2. Gradle performance flags
           gradle_props = "android/gradle.properties"
           if os.path.exists(gradle_props):
               with open(gradle_props, "r", encoding="utf-8") as f:
@@ -79,7 +77,6 @@ jobs:
               with open(gradle_props, "w", encoding="utf-8") as f:
                   f.write(props + extra)
 
-          # 3. ALAMIN CLOUDS PNG icon generator
           def make_png(size):
               raw = bytearray()
               for y in range(size):
@@ -120,7 +117,6 @@ jobs:
                   with open(os.path.join(d, "ic_launcher_round.png"), "wb") as f:
                       f.write(png)
 
-          # 4. Pure Native MainActivity.java (No WebView, Token Set/Change, Offline + Termux 5055)
           main_java = None
           for root_dir, _, files in os.walk("android/app/src/main/java"):
               if "MainActivity.java" in files:
@@ -432,7 +428,8 @@ jobs:
               LinearLayout b = new LinearLayout(this);
               b.setOrientation(LinearLayout.VERTICAL);
               b.setPadding(dp(14), dp(10), dp(14), dp(10));
-              LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+              LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
               lp.setMargins(user ? dp(48) : dp(4), dp(5), user ? dp(4) : dp(48), dp(5));
               lp.gravity = user ? Gravity.END : Gravity.START;
               b.setLayoutParams(lp);
@@ -441,16 +438,22 @@ jobs:
               b.setBackground(pill(bg, 18, brd));
 
               TextView wTv = new TextView(this);
-              wTv.setText(who); wTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11); wTv.setTypeface(Typeface.DEFAULT_BOLD);
+              wTv.setText(who);
+              wTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+              wTv.setTypeface(Typeface.DEFAULT_BOLD);
               wTv.setTextColor(user ? Color.parseColor("#DBEAFE") : (dark ? Color.parseColor("#8AB4F8") : Color.parseColor("#1A73E8")));
 
               TextView mTv = new TextView(this);
-              mTv.setText(text); mTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+              mTv.setText(text);
+              mTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
               mTv.setTextColor(user ? Color.WHITE : (dark ? Color.parseColor("#E3E3E3") : Color.parseColor("#1F1F1F")));
-              LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(-2, -2);
-              mLp.setTopMargin(dp(2)); mTv.setLayoutParams(mLp);
+              LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+              mLp.topMargin = dp(2);
+              mTv.setLayoutParams(mLp);
 
-              b.addView(wTv); b.addView(mTv);
+              b.addView(wTv);
+              b.addView(mTv);
               chatList.addView(b);
               scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
             }}
