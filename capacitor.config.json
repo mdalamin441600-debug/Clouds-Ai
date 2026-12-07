@@ -1,0 +1,9 @@
+{
+  "appId": "com.alaminchowdhury.cloudsai",
+  "appName": "Clouds Ai ☁",
+  "webDir": "www",
+  "server": {
+    "url": "http://127.0.0.1:5055",
+    "cleartext": true
+  }
+}
