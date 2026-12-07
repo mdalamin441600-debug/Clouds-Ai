@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>ALAMIN CLOUDS ☁</title>
+  <style>
+    :root {
+      --glass-card: rgba(255, 255, 255, 0.56);
+      --glass-border: rgba(255, 255, 255, 0.96);
+      --glass-shine: rgba(255, 255, 255, 0.80);
+      --ink: #091120;
+      --muted: #334155;
+      --accent: #2563eb;
+      --accent-2: #06b6d4;
+      --bg-grad:
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.52), transparent 44%),
+        radial-gradient(circle at 88% 14%, rgba(168, 85, 247, 0.28), transparent 46%),
+        linear-gradient(160deg, #c8e3ff 0%, #e7f1ff 55%, #f7faff 100%);
+    }
+    body.dark-mode {
+      --glass-card: rgba(15, 23, 42, 0.66);
+      --glass-border: rgba(226, 232, 240, 0.28);
+      --glass-shine: rgba(255, 255, 255, 0.16);
+      --ink: #f8fafc;
+      --muted: #cbd5e1;
+      --bg-grad:
+        radial-gradient(circle at 15% 12%, rgba(37, 99, 235, 0.32), transparent 46%),
+        radial-gradient(circle at 85% 18%, rgba(6, 182, 212, 0.24), transparent 48%),
+        linear-gradient(165deg, #040711 0%, #0a1120 55%, #060b16 100%);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Inter", system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body {
+      min-height: 100dvh;
+      background: var(--bg-grad);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    .hyper-glass {
+      background: var(--glass-card);
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      border: 1.5px solid var(--glass-border);
+      box-shadow:
+        0 12px 28px rgba(15, 23, 42, 0.09),
+        inset 0 1.5px 0 var(--glass-shine);
+      transform: translateZ(0);
+    }
+
+    .topbar {
+      margin: 12px 12px 6px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      position: sticky;
+      top: 10px;
+      z-index: 20;
+    }
+    .round-btn {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: rgba(255,255,255,0.34);
+      color: var(--ink); font-size: 15px; font-weight: 700;
+      display: grid; place-items: center; cursor: pointer; flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.72);
+    }
+    .round-btn.key {
+      background: rgba(254, 243, 199, 0.88);
+      color: #b45309;
+      border-color: rgba(251, 191, 36, 0.75);
+    }
+    .model-trigger {
+      flex: 1; max-width: 225px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: rgba(255,255,255,0.32);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px; padding: 8px 12px;
+      font-weight: 800; font-size: 12px; color: var(--ink); cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.72);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .telemetry {
+      margin: 6px 12px;
+      padding: 12px 14px;
+      border-radius: 26px;
+    }
+    .tel-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .pool-dot { color: #10b981; font-weight: 800; font-size: 12.5px; }
+    .pct-chip {
+      background: rgba(37, 99, 235, 0.16);
+      border: 1px solid rgba(37, 99, 235, 0.35);
+      color: #3b82f6;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800;
+    }
+    .progress-track {
+      margin-top: 8px; height: 7px; border-radius: 999px;
+      background: rgba(148, 163, 184, 0.25); overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    }
+    .tel-sub {
+      margin-top: 6px; display: flex; justify-content: space-between;
+      font-size: 11.5px; color: var(--muted); font-weight: 700;
+    }
+
+    .hero {
+      margin: 8px 12px;
+      padding: 18px;
+      border-radius: 30px;
+    }
+    .brand-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .brand-logo {
+      width: 46px; height: 46px; border-radius: 16px;
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      color: #fff; display: grid; place-items: center; font-size: 21px;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.30), inset 0 1.5px 0 rgba(255,255,255,0.6);
+    }
+    .brand-name { font-size: 17px; font-weight: 900; }
+    .brand-sub { font-size: 12px; color: #3b82f6; font-weight: 700; }
+    .hero p { font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .q-card {
+      background: rgba(255,255,255,0.32);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px; padding: 12px; text-align: left; cursor: pointer; color: var(--ink);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.70);
+    }
+    .q-card b { display: block; font-size: 13px; color: var(--ink); margin-bottom: 3px; }
+    .q-card span { font-size: 11.5px; color: var(--muted); }
+
+    #chat {
+      flex: 1; padding: 8px 12px 14px;
+      display: flex; flex-direction: column; gap: 10px; overflow-y: auto;
+    }
+    .msg {
+      max-width: 88%; padding: 11px 14px; border-radius: 22px;
+      font-size: 14px; line-height: 1.55; white-space: pre-wrap; word-wrap: break-word;
+    }
+    .user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #fff; border-bottom-right-radius: 6px;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.25), inset 0 1px 0 rgba(255,255,255,0.45);
+    }
+    .ai {
+      align-self: flex-start;
+      background: var(--glass-card);
+      backdrop-filter: blur(18px) saturate(155%);
+      -webkit-backdrop-filter: blur(18px) saturate(155%);
+      border: 1.5px solid var(--glass-border);
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08), inset 0 1.5px 0 var(--glass-shine);
+      color: var(--ink); border-bottom-left-radius: 6px;
+    }
+    .msg-thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .msg-thumbs img { width: 58px; height: 58px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(255,255,255,0.8); }
+    .meta-tag { display: block; margin-top: 6px; font-size: 11px; color: var(--muted); font-weight: 700; }
+
+    .preview-strip {
+      margin: 0 12px 6px; padding: 8px 10px; border-radius: 18px;
+      display: none; align-items: center; gap: 8px; overflow-x: auto;
+    }
+    .preview-strip.show { display: flex; }
+    .prev-item { position: relative; flex-shrink: 0; }
+    .prev-item img { width: 52px; height: 52px; object-fit: cover; border-radius: 12px; border: 1px solid #fff; }
+    .prev-rm {
+      position: absolute; top: -6px; right: -6px; width: 18px; height: 18px;
+      border-radius: 50%; border: none; background: #dc2626; color: #fff;
+      font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+
+    .composer {
+      margin: 0 12px 12px; padding: 7px 8px 7px 10px;
+      border-radius: 999px; display: flex; align-items: center; gap: 6px;
+      position: sticky; bottom: 10px; z-index: 20;
+    }
+    .composer input {
+      flex: 1; border: none; outline: none; background: transparent;
+      font-size: 14px; color: var(--ink); padding: 6px 4px;
+    }
+    .send-btn {
+      width: 38px; height: 38px; border-radius: 50%; border: none;
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      color: #fff; font-weight: 800; cursor: pointer;
+      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.32), inset 0 1px 0 rgba(255,255,255,0.5);
+    }
+
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.34);
+      display: none; z-index: 60;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: 84%; max-width: 330px; height: 100%;
+      background: var(--glass-card);
+      backdrop-filter: blur(24px) saturate(165%);
+      -webkit-backdrop-filter: blur(24px) saturate(165%);
+      border-right: 1.5px solid var(--glass-border);
+      padding: 16px; display: flex; flex-direction: column; justify-content: space-between;
+      border-top-right-radius: 28px; border-bottom-right-radius: 28px; overflow-y: auto;
+    }
+    .drawer-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .drawer-title { font-weight: 900; font-size: 15px; }
+    .nav-item {
+      width: 100%; border: none; background: transparent;
+      padding: 10px 8px; border-radius: 12px; text-align: left;
+      font-size: 14px; font-weight: 600; color: var(--ink);
+      display: flex; align-items: center; gap: 10px; cursor: pointer;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.25); }
+    .sec-label { font-size: 12px; color: var(--muted); font-weight: 700; margin: 12px 8px 6px; }
+    .chat-chip {
+      width: 100%; padding: 9px 12px; border-radius: 14px;
+      background: rgba(255,255,255,0.28); border: 1px solid var(--glass-border);
+      text-align: left; font-size: 13px; color: var(--ink); margin-bottom: 6px; cursor: pointer;
+    }
+    .chat-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+    .chat-open-btn {
+      flex: 1; padding: 9px 12px; border-radius: 14px;
+      background: rgba(255,255,255,0.28); border: 1px solid var(--glass-border);
+      text-align: left; font-size: 13px; font-weight: 600; color: var(--ink);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+    }
+    .chat-del-btn {
+      width: 34px; height: 34px; border-radius: 12px;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      background: rgba(254, 226, 226, 0.85);
+      color: #dc2626; font-size: 14px; font-weight: 800;
+      display: grid; place-items: center; cursor: pointer; flex-shrink: 0;
+    }
+    .drawer-footer {
+      padding-top: 12px; border-top: 1px solid rgba(148,163,184,0.25);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .pill-blue {
+      border: none; background: var(--accent); color: #fff;
+      padding: 8px 13px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+
+    .center-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      display: none; align-items: center; justify-content: center;
+      padding: 14px; z-index: 80;
+    }
+    .center-backdrop.open { display: flex; }
+
+    .center-glass-box {
+      width: 100%; max-width: 440px; max-height: 88dvh; overflow-y: auto;
+      background: var(--glass-card);
+      backdrop-filter: blur(24px) saturate(165%);
+      -webkit-backdrop-filter: blur(24px) saturate(165%);
+      border: 1.5px solid var(--glass-border);
+      border-radius: 30px; padding: 16px;
+      box-shadow: 0 20px 44px rgba(15, 23, 42, 0.22), inset 0 1.5px 0 var(--glass-shine);
+      color: var(--ink);
+    }
+
+    .modal-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .model-opt {
+      width: 100%; padding: 12px 14px; margin-bottom: 8px; border-radius: 18px;
+      border: 1px solid var(--glass-border); background: rgba(255, 255, 255, 0.28);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 13.5px; font-weight: 800; color: var(--ink); cursor: pointer;
+    }
+    .model-opt.active {
+      background: rgba(37, 99, 235, 0.22); border-color: rgba(37, 99, 235, 0.65); color: #3b82f6;
+    }
+    .radio-dot {
+      width: 17px; height: 17px; border-radius: 50%;
+      border: 2px solid #64748b; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .model-opt.active .radio-dot { border-color: #3b82f6; }
+    .model-opt.active .radio-dot::after {
+      content: ""; width: 8px; height: 8px; border-radius: 50%; background: #3b82f6;
+    }
+
+    .key-row {
+      display: flex; align-items: center; gap: 6px; margin-bottom: 8px;
+      padding: 6px; border-radius: 16px;
+      border: 1.5px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.26);
+    }
+    .key-row.st-ok {
+      background: rgba(22, 163, 74, 0.24);
+      border-color: rgba(22, 163, 74, 0.75);
+    }
+    .key-row.st-warning {
+      background: rgba(234, 179, 8, 0.26);
+      border-color: rgba(202, 138, 4, 0.80);
+    }
+    .key-row.st-error {
+      background: rgba(220, 38, 38, 0.26);
+      border-color: rgba(220, 38, 38, 0.80);
+    }
+    .key-row input {
+      flex: 1; min-width: 0; padding: 8px 10px; border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(255, 255, 255, 0.90);
+      font-size: 12.5px; color: #091120; outline: none;
+    }
+    .key-pct-side {
+      font-size: 10.5px; font-weight: 800; line-height: 1.25;
+      text-align: right; min-width: 74px; color: var(--ink);
+    }
+    .key-row button {
+      padding: 7px 9px; border-radius: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(255, 255, 255, 0.90); color: #091120;
+      font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+    }
+
+    .opt-box {
+      margin-top: 10px; padding: 11px 12px; border-radius: 18px;
+      border: 1px solid var(--glass-border); background: rgba(255,255,255,0.26);
+    }
+    .opt-row-btns { display: flex; gap: 6px; margin-top: 8px; }
+    .opt-chip-btn {
+      flex: 1; padding: 8px 10px; border-radius: 12px;
+      border: 1px solid var(--glass-border); background: rgba(255,255,255,0.28);
+      color: var(--ink); font-size: 11.5px; font-weight: 800; cursor: pointer;
+    }
+    .opt-chip-btn.on {
+      background: #2563eb; color: #fff; border-color: #2563eb;
+    }
+
+    .tg-section {
+      margin-top: 14px; padding-top: 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.35);
+    }
+    .tg-card {
+      margin-top: 10px; padding: 12px; border-radius: 18px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.28);
+    }
+    .tg-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .tg-badge {
+      font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+      background: rgba(37, 99, 235, 0.18); color: #3b82f6;
+    }
+    .tg-input {
+      width: 100%; padding: 9px 11px; border-radius: 12px; margin-bottom: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(255, 255, 255, 0.90); color: #091120; font-size: 12.5px; outline: none;
+    }
+    .tg-btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tg-mini-btn {
+      flex: 1; padding: 8px 9px; border-radius: 12px; border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.28); color: var(--ink);
+      font-size: 11.5px; font-weight: 800; cursor: pointer;
+    }
+    .tg-mini-btn.go { background: #16a34a; color: #fff; border-color: #16a34a; }
+    .tg-mini-btn.stop { background: #dc2626; color: #fff; border-color: #dc2626; }
+    .tg-status-line { margin-top: 7px; font-size: 11px; color: var(--muted); font-weight: 700; }
+
+    .btn-primary {
+      width: 100%; padding: 12px; border-radius: 16px; border: none;
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      color: #fff; font-weight: 800; font-size: 14px; margin-top: 8px; cursor: pointer;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.25);
+    }
+    .btn-danger {
+      width: 100%; padding: 10px; border-radius: 16px;
+      border: 1px solid rgba(239, 68, 68, 0.35); background: rgba(254, 242, 242, 0.85);
+      color: #dc2626; font-weight: 700; font-size: 13px; margin-top: 8px; cursor: pointer;
+    }
+    .attach-list { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+    .attach-btn {
+      width: 100%; padding: 12px 14px; border-radius: 16px;
+      border: 1px solid var(--glass-border); background: rgba(255,255,255,0.28);
+      display: flex; justify-content: space-between; align-items: center; text-align: left; cursor: pointer; color: var(--ink);
+    }
+    .attach-btn b { display: block; font-size: 14px; color: var(--ink); }
+    .attach-btn span { font-size: 12px; color: var(--muted); }
+    .badge-pro {
+      background: rgba(37,99,235,0.18); color: #3b82f6;
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar hyper-glass">
+    <button class="round-btn" id="menuBtn" title="Menu">☰</button>
+    <button type="button" class="model-trigger" id="modelTrigger">
+      <span>⚡ <span id="currentModelText">All Version Auto</span></span>
+      <span>⌄</span>
+    </button>
+    <button class="round-btn" id="themeBtn" title="Dark / Light Mode">🌓</button>
+    <button class="round-btn key" id="topKeyBtn" title="10 Permanent Keys & Telegram Bots">🔑</button>
+  </div>
+
+  <div class="telemetry hyper-glass">
+    <div class="tel-row">
+      <span class="pool-dot" id="poolStatus">● Active (1x Pool) • Keys: 0/10</span>
+      <span class="pct-chip" id="pctChip">ইউজ: 0% • খালি: 100%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressBar"></div>
+    </div>
+    <div class="tel-sub">
+      <span id="countText">ব্যবহৃত: 0 / 250</span>
+      <span id="remText">বাকি আছে: 100%</span>
+    </div>
+  </div>
+
+  <div class="hero hyper-glass" id="heroCard">
+    <div class="brand-row">
+      <div class="brand-logo">⚡</div>
+      <div>
+        <div class="brand-name">ALAMIN CLOUDS ☁</div>
+        <div class="brand-sub" id="netBadgeSub">All Version Auto • 3.5 Lite / 2.5 Pro / 2.5 Flash Lite</div>
+      </div>
+    </div>
+    <p>
+      Gemini 3.5 Lite, Gemini 2.5 Pro, Gemini 2.5 Flash Lite এবং সব ভার্সন একসাথে চলার All Version Auto ইঞ্জিন—সাথে রিয়েলিস্টিক HyperOS গ্লাস UI, দুর্বল নেটওয়ার্ক মোড ও ২টি টেলিগ্রাম বট কন্ট্রোল।
+    </p>
+    <div class="quick-grid">
+      <button class="q-card" onclick="openKeysModal()">
+        <b>🔑 Key, Net ও Bot</b>
+        <span>দুর্বল নেট ও বট কন্ট্রোল</span>
+      </button>
+      <button class="q-card" onclick="openLogoPrompt()">
+        <b>🎨 প্রফেশনাল লোগো</b>
+        <span>যেকোনো লোগো ডিজাইন</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="chat"></div>
+
+  <div class="preview-strip hyper-glass" id="previewStrip"></div>
+
+  <form class="composer hyper-glass" id="chatForm">
+    <button type="button" class="round-btn" id="plusBtn" title="Tools">+</button>
+    <input type="file" id="multiImgInput" accept="image/*" multiple style="display:none;" />
+    <input id="msgInput" type="text" placeholder="Ask ALAMIN CLOUDS..." autocomplete="off" />
+    <button type="submit" class="send-btn">➤</button>
+  </form>
+
+  <!-- Left Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()">
+    <aside class="drawer" onclick="event.stopPropagation()">
+      <div>
+        <div class="drawer-top">
+          <div class="drawer-title">ALAMIN CLOUDS ☁</div>
+          <button class="round-btn" onclick="closeDrawer()">✕</button>
+        </div>
+        <button class="nav-item" onclick="closeDrawer(); toggleDarkMode();">🌓 Dark / Light মোড</button>
+        <button class="nav-item" onclick="closeDrawer(); cycleNetMode();">📶 নেটওয়ার্ক মোড বদলান</button>
+        <button class="nav-item" onclick="closeDrawer(); quickAsk('আমার শেষ করা গুরুত্বপূর্ণ নোটগুলোর সারসংক্ষেপ দাও।')">❖ Library</button>
+        <button class="nav-item" onclick="closeDrawer(); openToolsModal();">🖼 Images & Logo</button>
+        <button class="nav-item" onclick="closeDrawer(); openKeysModal();">🤖 Meta Ai & Chatgpt Ai বট</button>
+        <button class="nav-item" onclick="closeDrawer(); openKeysModal();">🔑 API Keys (1-10)</button>
+        <button class="nav-item" onclick="closeDrawer(); openLogoPrompt();">🎨 Pro Logo Maker</button>
+
+        <div class="sec-label">Notebooks</div>
+        <button class="chat-chip" onclick="newSession()">+ New notebook</button>
+
+        <div class="sec-label">All</div>
+        <div id="sessionList"></div>
+      </div>
+
+      <div class="drawer-footer">
+        <button class="round-btn" onclick="closeDrawer(); openKeysModal();" title="Settings">⚙</button>
+        <button class="pill-blue" onclick="closeDrawer(); openKeysModal();">▲ API %</button>
+        <button class="pill-blue" onclick="closeDrawer()">✎ Chat</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- CENTERED 3 MODES + ALL VERSION AUTO MODAL -->
+  <div class="center-backdrop" id="modelBackdrop" onclick="closeModelModal()">
+    <div class="center-glass-box" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <div>
+          <h3 style="font-size:16px;font-weight:900;">AI ভার্সন ও মোড নির্বাচন</h3>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">3 Core Modes + All Version Auto</div>
+        </div>
+        <button class="round-btn" onclick="closeModelModal()">✕</button>
+      </div>
+      <div id="modelOptionsList"></div>
+    </div>
+  </div>
+
+  <!-- CENTERED 10-KEY + WEAK-NET + 2 TELEGRAM BOTS MODAL -->
+  <div class="center-backdrop" id="keysBackdrop" onclick="closeKeysModal()">
+    <div class="center-glass-box" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <div>
+          <h3 style="font-size:16px;font-weight:900;">API % কোটা ও ১০-Key পারমানেন্ট পুল</h3>
+          <div id="modalStats" style="font-size:12px;color:#3b82f6;font-weight:800;margin-top:2px;">
+            ইউজ: 0% • খালি: 100% • বাকি: 100%
+          </div>
+        </div>
+        <button class="round-btn" onclick="closeKeysModal()">✕</button>
+      </div>
+
+      <div class="opt-box">
+        <div style="font-size:12px;font-weight:800;">📶 নেটওয়ার্ক অপটিমাইজেশন (Wi-Fi / Mobile Data)</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">দুর্বল নেটওয়ার্কে Weak Net সিলেক্ট করলে কম ডেটায় আরামে চলবে।</div>
+        <div class="opt-row-btns">
+          <button type="button" class="opt-chip-btn on" id="netBtnAuto" onclick="setNetMode('auto')">⚡ High-Speed Auto</button>
+          <button type="button" class="opt-chip-btn" id="netBtnWeak" onclick="setNetMode('weak')">📶 Weak Net Saver</button>
+        </div>
+      </div>
+
+      <div style="font-size:11px;color:var(--muted);margin:10px 0 8px;font-weight:700;">
+        🟢 ওকে (&lt;50%) • 🟡 ৫০%+ ইউজ • 🔴 সমস্যা/১০০% (সফল রিপ্লাই পেলেই অটো ঠিক হয়ে যাবে)
+      </div>
+      <div id="dupAlertBox" style="display:none;margin-bottom:8px;padding:9px 11px;border-radius:14px;background:rgba(254,226,226,0.92);border:1px solid rgba(220,38,38,0.5);color:#b91c1c;font-size:12px;font-weight:800;"></div>
+      <div id="keyInputs"></div>
+      <button class="btn-primary" onclick="saveAllKeys()">Save All Keys (১–১০)</button>
+      <button class="btn-danger" onclick="resetUsage()">% রিসেট</button>
+
+      <div class="tg-section">
+        <h4 style="font-size:14px;font-weight:900;">🤖 টেলিগ্রাম বট ফুল কন্ট্রোল (নিচে ২টি বট)</h4>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">টোকেন বসিয়ে Start করুন এবং এখান থেকেই কন্ট্রোল ও মেসেজ পাঠান।</div>
+
+        <div class="tg-card">
+          <div class="tg-head">
+            <b>⚡ Meta Ai বট</b>
+            <span class="tg-badge" id="tg_badge_meta">Stopped</span>
+          </div>
+          <input type="text" class="tg-input" id="tg_token_meta" placeholder="Meta Ai Telegram Bot Token" />
+          <input type="text" class="tg-input" id="tg_chat_meta" placeholder="Chat ID (অটো সেভ হবে বা নিজে দিন)" />
+          <input type="text" class="tg-input" id="tg_msg_meta" placeholder="Meta Ai বটকে দিয়ে কী বলানো বা পাঠাতে চান?" />
+          <div class="tg-btn-row">
+            <button type="button" class="tg-mini-btn go" onclick="tgControl('meta', 'start')">Start</button>
+            <button type="button" class="tg-mini-btn stop" onclick="tgControl('meta', 'stop')">Stop</button>
+            <button type="button" class="tg-mini-btn" onclick="tgControl('meta', 'info')">Bot Info</button>
+            <button type="button" class="tg-mini-btn" onclick="tgControl('meta', 'send')">AI Send</button>
+          </div>
+          <div class="tg-status-line" id="tg_log_meta">স্ট্যাটাস: Ready</div>
+        </div>
+
+        <div class="tg-card">
+          <div class="tg-head">
+            <b>🧠 Chatgpt Ai বট</b>
+            <span class="tg-badge" id="tg_badge_chatgpt">Stopped</span>
+          </div>
+          <input type="text" class="tg-input" id="tg_token_chatgpt" placeholder="Chatgpt Ai Telegram Bot Token" />
+          <input type="text" class="tg-input" id="tg_chat_chatgpt" placeholder="Chat ID (অটো সেভ হবে বা নিজে দিন)" />
+          <input type="text" class="tg-input" id="tg_msg_chatgpt" placeholder="Chatgpt Ai বটকে দিয়ে কী বলানো বা পাঠাতে চান?" />
+          <div class="tg-btn-row">
+            <button type="button" class="tg-mini-btn go" onclick="tgControl('chatgpt', 'start')">Start</button>
+            <button type="button" class="tg-mini-btn stop" onclick="tgControl('chatgpt', 'stop')">Stop</button>
+            <button type="button" class="tg-mini-btn" onclick="tgControl('chatgpt', 'info')">Bot Info</button>
+            <button type="button" class="tg-mini-btn" onclick="tgControl('chatgpt', 'send')">AI Send</button>
+          </div>
+          <div class="tg-status-line" id="tg_log_chatgpt">স্ট্যাটাস: Ready</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CENTERED '+' TOOLS MODAL -->
+  <div class="center-backdrop" id="toolsBackdrop" onclick="closeToolsModal()">
+    <div class="center-glass-box" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <h3 style="font-size:15px;font-weight:900;">ক্লাউড টুলস</h3>
+        <button class="round-btn" onclick="closeToolsModal()">✕</button>
+      </div>
+      <div class="attach-list">
+        <button class="attach-btn" onclick="closeToolsModal(); triggerMultiImages();">
+          <div><b>📸 ৪–৫টি ছবি সিলেক্ট করুন</b><span>একসাথে একাধিক ছবি দেখে উত্তর</span></div>
+          <span class="badge-pro">Vision</span>
+        </button>
+        <button class="attach-btn" onclick="closeToolsModal(); openLogoPrompt();">
+          <div><b>🎨 প্রফেশনাল লোগো ডিজাইন</b><span>যেকোনো ব্র্যান্ড/অ্যাপের লোগো ও SVG</span></div>
+          <span class="badge-pro">Logo Pro</span>
+        </button>
+        <button class="attach-btn" onclick="closeToolsModal(); quickAsk('একটি ছোট ভিডিও স্ক্রিপ্ট ও সিন-বাই-সিন ডিরেকশন তৈরি করো।')">
+          <div><b>🎬 Video</b><span>Script & scene planner</span></div>
+          <span class="badge-pro">Studio</span>
+        </button>
+        <button class="attach-btn" onclick="closeToolsModal(); quickAsk('একটি পরিচ্ছন্ন ওয়েব পেজ বা প্রেজেন্টেশন আউটলাইন তৈরি করে দাও।')">
+          <div><b>📄 Canvas</b><span>Code, write or make slides</span></div>
+          <span class="badge-pro">Build</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister())).catch(() => {});
+    }
+
+    const STORAGE_KEYS = "alamin_clouds_10keys_v10";
+    const STORAGE_SESSIONS = "alamin_clouds_sessions_v10";
+    const STORAGE_THEME = "alamin_clouds_theme_v10";
+    const STORAGE_NET = "alamin_clouds_net_v10";
+
+    const MODELS_3_PLUS_AUTO = [
+      "All Version Auto",
+      "Gemini 3.5 Lite",
+      "Gemini 2.5 Pro",
+      "Gemini 2.5 Flash Lite",
+    ];
+
+    let netMode = localStorage.getItem(STORAGE_NET) || "auto";
+    function setNetMode(mode) {
+      netMode = mode === "weak" ? "weak" : "auto";
+      localStorage.setItem(STORAGE_NET, netMode);
+      const bAuto = document.getElementById("netBtnAuto");
+      const bWeak = document.getElementById("netBtnWeak");
+      if (bAuto) bAuto.classList.toggle("on", netMode === "auto");
+      if (bWeak) bWeak.classList.toggle("on", netMode === "weak");
+      const sub = document.getElementById("netBadgeSub");
+      if (sub) {
+        sub.textContent = netMode === "weak"
+          ? "Weak-Net Saver Active • Low Data Mode"
+          : "All Version Auto • 3.5 Lite / 2.5 Pro / 2.5 Flash Lite";
+      }
+    }
+    function cycleNetMode() {
+      setNetMode(netMode === "auto" ? "weak" : "auto");
+    }
+
+    function applyTheme(isDark) {
+      document.body.classList.toggle("dark-mode", !!isDark);
+      localStorage.setItem(STORAGE_THEME, isDark ? "dark" : "light");
+    }
+
+    function toggleDarkMode() {
+      applyTheme(!document.body.classList.contains("dark-mode"));
+    }
+
+    applyTheme(localStorage.getItem(STORAGE_THEME) === "dark");
+    setNetMode(netMode);
+    document.getElementById("themeBtn").addEventListener("click", toggleDarkMode);
+
+    let selectedModel = "All Version Auto";
+    let attachedImages = [];
+    const keyInputsEl = document.getElementById("keyInputs");
+    const chatEl = document.getElementById("chat");
+    const heroCard = document.getElementById("heroCard");
+    const multiImgInput = document.getElementById("multiImgInput");
+    let sessions = JSON.parse(localStorage.getItem(STORAGE_SESSIONS) || "[]");
+    let currentSessionId = null;
+
+    function renderModelOptions() {
+      const wrap = document.getElementById("modelOptionsList");
+      wrap.innerHTML = "";
+      MODELS_3_PLUS_AUTO.forEach((m) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "model-opt" + (selectedModel === m ? " active" : "");
+        btn.innerHTML = `<span>${m}</span><span class="radio-dot"></span>`;
+        btn.onclick = () => {
+          selectedModel = m;
+          document.getElementById("currentModelText").textContent = m;
+          closeModelModal();
+        };
+        wrap.appendChild(btn);
+      });
+    }
+
+    for (let i = 0; i < 10; i++) {
+      const row = document.createElement("div");
+      row.className = "key-row";
+      row.id = "key_row_" + i;
+      row.innerHTML = `
+        <input type="password" id="api_slot_${i}" placeholder="Key #${i + 1}" />
+        <div class="key-pct-side" id="key_pct_${i}">ইউজ 0%<br/>বাকি 100%</div>
+        <button type="button" onclick="toggleKeyVis(${i}, this)">Show</button>
+      `;
+      keyInputsEl.appendChild(row);
+    }
+
+    function toggleKeyVis(idx, btn) {
+      const inp = document.getElementById("api_slot_" + idx);
+      if (inp.type === "password") {
+        inp.type = "text";
+        btn.textContent = "Hide";
+      } else {
+        inp.type = "password";
+        btn.textContent = "Show";
+      }
+    }
+
+    function showDupAlert(msg) {
+      const box = document.getElementById("dupAlertBox");
+      if (!box) return;
+      box.textContent = msg;
+      box.style.display = "block";
+    }
+
+    function hideDupAlert() {
+      const box = document.getElementById("dupAlertBox");
+      if (box) box.style.display = "none";
+    }
+
+    function openDrawer() { document.getElementById("drawerBackdrop").classList.add("open"); renderSessions(); }
+    function closeDrawer() { document.getElementById("drawerBackdrop").classList.remove("open"); }
+    function openModelModal() { renderModelOptions(); document.getElementById("modelBackdrop").classList.add("open"); }
+    function closeModelModal() { document.getElementById("modelBackdrop").classList.remove("open"); }
+    function openKeysModal() { hideDupAlert(); document.getElementById("keysBackdrop").classList.add("open"); }
+    function closeKeysModal() { document.getElementById("keysBackdrop").classList.remove("open"); }
+    function openToolsModal() { document.getElementById("toolsBackdrop").classList.add("open"); }
+    function closeToolsModal() { document.getElementById("toolsBackdrop").classList.remove("open"); }
+
+    function triggerMultiImages() {
+      multiImgInput.click();
+    }
+
+    function openLogoPrompt() {
+      const brand = prompt("কোন ব্র্যান্ড বা বিষয়ের প্রফেশনাল লোগো ডিজাইন করতে চান? (যেমন: ALAMIN CLOUDS টেক লোগো)");
+      if (!brand || !brand.trim()) return;
+      quickAsk(`"${brand.trim()}" এর জন্য একটি আধুনিক প্রফেশনাল লোগো ডিজাইন কনসেপ্ট, কালার প্যালেট, ফন্ট স্টাইল এবং একটি পরিচ্ছন্ন ও সুন্দর SVG লোগো কোড তৈরি করে দাও।`);
+    }
+
+    multiImgInput.addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []).slice(0, 8);
+      for (const file of files) {
+        const b64 = await fileToBase64(file);
+        if (b64) {
+          attachedImages.push({
+            mime: file.type || "image/jpeg",
+            data: b64,
+            previewUrl: URL.createObjectURL(file),
+          });
+        }
+      }
+      multiImgInput.value = "";
+      renderPreviews();
+    });
+
+    function fileToBase64(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = String(reader.result || "");
+          const idx = res.indexOf(",");
+          resolve(idx >= 0 ? res.slice(idx + 1) : res);
+        };
+        reader.onerror = () => resolve("");
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderPreviews() {
+      const strip = document.getElementById("previewStrip");
+      strip.innerHTML = "";
+      if (!attachedImages.length) {
+        strip.classList.remove("show");
+        return;
+      }
+      strip.classList.add("show");
+      attachedImages.forEach((im, idx) => {
+        const box = document.createElement("div");
+        box.className = "prev-item";
+        box.innerHTML = `<img src="${im.previewUrl}" alt="img" /><button type="button" class="prev-rm" onclick="removePreview(${idx})">✕</button>`;
+        strip.appendChild(box);
+      });
+    }
+
+    function removePreview(idx) {
+      attachedImages.splice(idx, 1);
+      renderPreviews();
+    }
+
+    document.getElementById("menuBtn").addEventListener("click", openDrawer);
+    document.getElementById("modelTrigger").addEventListener("click", openModelModal);
+    document.getElementById("topKeyBtn").addEventListener("click", openKeysModal);
+    document.getElementById("plusBtn").addEventListener("click", openToolsModal);
+
+    function applyTelegramUI(tg) {
+      if (!tg) return;
+      for (const b of ["meta", "chatgpt"]) {
+        const info = tg[b] || {};
+        const tokEl = document.getElementById("tg_token_" + b);
+        const chatElInp = document.getElementById("tg_chat_" + b);
+        const badgeEl = document.getElementById("tg_badge_" + b);
+        const logEl = document.getElementById("tg_log_" + b);
+        if (tokEl && document.activeElement !== tokEl && info.token) tokEl.value = info.token;
+        if (chatElInp && document.activeElement !== chatElInp && info.chat_id) chatElInp.value = info.chat_id;
+        if (badgeEl) {
+          badgeEl.textContent = info.enabled ? "Running ●" : "Stopped";
+          badgeEl.style.background = info.enabled ? "rgba(22,163,74,0.22)" : "rgba(148,163,184,0.22)";
+          badgeEl.style.color = info.enabled ? "#16a34a" : "var(--muted)";
+        }
+        if (logEl) {
+          const uname = info.bot_info && info.bot_info.username ? ` (@${info.bot_info.username})` : "";
+          logEl.textContent = `স্ট্যাটাস${uname}: ${info.last_log || "Ready"}`;
+        }
+      }
+    }
+
+    function applyTelemetry(st) {
+      const activeCount = st.active_count ?? 0;
+      const usedCount = st.used_count ?? 0;
+      const cap = st.cap ?? 250;
+      const usedPct = st.used_pct ?? 0;
+      const freePct = st.free_pct ?? 100;
+      const remPct = st.remaining_pct ?? freePct;
+      const mult = Math.max(1, activeCount);
+
+      document.getElementById("poolStatus").textContent =
+        `● Active (${mult}x Pool) • Keys: ${activeCount}/10`;
+      document.getElementById("pctChip").textContent =
+        `ইউজ: ${usedPct}% • খালি: ${freePct}%`;
+      document.getElementById("countText").textContent =
+        `ব্যবহৃত: ${usedCount} / ${cap}`;
+      document.getElementById("remText").textContent =
+        `বাকি আছে: ${remPct}%`;
+      document.getElementById("modalStats").textContent =
+        `ইউজ: ${usedPct}% • খালি: ${freePct}% • বাকি: ${remPct}% (${usedCount}/${cap})`;
+      document.getElementById("progressBar").style.width = `${usedPct}%`;
+
+      if (Array.isArray(st.keys)) {
+        st.keys.forEach((k, i) => {
+          const el = document.getElementById("api_slot_" + i);
+          if (el && document.activeElement !== el) el.value = k || "";
+        });
+      }
+
+      if (Array.isArray(st.key_items)) {
+        st.key_items.forEach((item, i) => {
+          const row = document.getElementById("key_row_" + i);
+          const pctBox = document.getElementById("key_pct_" + i);
+          if (!row || !pctBox) return;
+          row.classList.remove("st-ok", "st-warning", "st-error");
+          if (!item.active) {
+            pctBox.innerHTML = `খালি স্লট<br/>বাকি 100%`;
+          } else {
+            if (item.status === "error") row.classList.add("st-error");
+            else if (item.status === "warning") row.classList.add("st-warning");
+            else row.classList.add("st-ok");
+            pctBox.innerHTML = `ইউজ ${item.used_pct}%<br/>বাকি ${item.remaining_pct}%`;
+          }
+        });
+      }
+
+      if (st.telegram) applyTelegramUI(st.telegram);
+    }
+
+    async function loadStats() {
+      try {
+        const r = await fetch("/api/stats?_=" + Date.now(), { cache: "no-store" });
+        const d = await r.json();
+        const cached = JSON.parse(localStorage.getItem(STORAGE_KEYS) || "null");
+        const hasServer = Array.isArray(d.keys) && d.keys.some((k) => k && k.trim());
+        if (!hasServer && Array.isArray(cached) && cached.some((k) => k && k.trim())) {
+          const syncR = await fetch("/api/keys", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ keys: cached.slice(0, 10) }),
+          });
+          applyTelemetry(await syncR.json());
+          return;
+        }
+        applyTelemetry(d);
+      } catch {
+        const cached = JSON.parse(localStorage.getItem(STORAGE_KEYS) || "[]");
+        if (Array.isArray(cached)) {
+          cached.slice(0, 10).forEach((k, i) => {
+            const el = document.getElementById("api_slot_" + i);
+            if (el) el.value = k || "";
+          });
+        }
+      }
+    }
+
+    loadStats();
+
+    async function saveAllKeys() {
+      hideDupAlert();
+      const seen = new Set();
+      const keys = [];
+      let hadDup = false;
+      for (let i = 0; i < 10; i++) {
+        const val = document.getElementById("api_slot_" + i).value.trim();
+        if (!val) {
+          keys.push("");
+          continue;
+        }
+        if (seen.has(val)) {
+          hadDup = true;
+          document.getElementById("api_slot_" + i).value = "";
+          keys.push("");
+        } else {
+          seen.add(val);
+          keys.push(val);
+        }
+      }
+      if (hadDup) {
+        showDupAlert("⚠️ এই API Key অলরেডি বসানো আছে! ডুপ্লিকেট Key নেওয়া হয়নি।");
+      }
+      localStorage.setItem(STORAGE_KEYS, JSON.stringify(keys));
+
+      const telegramPayload = {
+        meta: {
+          token: (document.getElementById("tg_token_meta").value || "").trim(),
+          chat_id: (document.getElementById("tg_chat_meta").value || "").trim(),
+          enabled: document.getElementById("tg_badge_meta").textContent.includes("Running"),
+        },
+        chatgpt: {
+          token: (document.getElementById("tg_token_chatgpt").value || "").trim(),
+          chat_id: (document.getElementById("tg_chat_chatgpt").value || "").trim(),
+          enabled: document.getElementById("tg_badge_chatgpt").textContent.includes("Running"),
+        },
+      };
+      await fetch("/api/telegram/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ telegram: telegramPayload }),
+      });
+
+      const r = await fetch("/api/keys", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ keys }),
+      });
+      const d = await r.json();
+      applyTelemetry(d);
+      if (!hadDup && !d.duplicate_blocked) {
+        closeKeysModal();
+      } else {
+        showDupAlert("⚠️ এই API Key অলরেডি বসানো আছে! ডুপ্লিকেট Key নেওয়া হয়নি।");
+      }
+    }
+
+    async function tgControl(botKey, action) {
+      const tokenVal = (document.getElementById("tg_token_" + botKey).value || "").trim();
+      const chatVal = (document.getElementById("tg_chat_" + botKey).value || "").trim();
+      const msgVal = (document.getElementById("tg_msg_" + botKey).value || "").trim();
+      const logEl = document.getElementById("tg_log_" + botKey);
+      if (logEl) logEl.textContent = "কাজ চলছে...";
+      try {
+        const r = await fetch("/api/telegram/control", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            bot: botKey,
+            action,
+            token: tokenVal,
+            chat_id: chatVal,
+            text: msgVal,
+            use_ai: true,
+          }),
+        });
+        const d = await r.json();
+        applyTelemetry(d);
+        if (d.error && logEl) logEl.textContent = "⚠️ " + d.error;
+        if (d.info_res && d.info_res.error && logEl) logEl.textContent = "⚠️ " + d.info_res.error;
+        if (d.send_res && !d.send_res.ok && logEl) logEl.textContent = "⚠️ " + (d.send_res.error || "পাঠানো যায়নি");
+      } catch {
+        if (logEl) logEl.textContent = "⚠️ সার্ভারে সংযোগ করা যায়নি।";
+      }
+    }
+
+    async function resetUsage() {
+      const r = await fetch("/api/reset-usage", { method: "POST" });
+      const d = await r.json();
+      applyTelemetry(d);
+    }
+
+    function persistSessions() {
+      localStorage.setItem(STORAGE_SESSIONS, JSON.stringify(sessions));
+    }
+
+    function ensureSession(firstPrompt) {
+      if (!currentSessionId) {
+        currentSessionId = "s_" + Date.now();
+        sessions.unshift({
+          id: currentSessionId,
+          title: firstPrompt.slice(0, 28) || "নতুন চ্যাট",
+          messages: [],
+        });
+        sessions = sessions.slice(0, 25);
+        persistSessions();
+      }
+      return sessions.find((s) => s.id === currentSessionId);
+    }
+
+    function newSession() {
+      currentSessionId = null;
+      chatEl.innerHTML = "";
+      heroCard.style.display = "block";
+      closeDrawer();
+    }
+
+    function deleteSessionPermanent(id, ev) {
+      if (ev) ev.stopPropagation();
+      sessions = sessions.filter((s) => s.id !== id);
+      persistSessions();
+      if (currentSessionId === id) {
+        currentSessionId = null;
+        chatEl.innerHTML = "";
+        heroCard.style.display = "block";
+      }
+      renderSessions();
+    }
+
+    function renderSessions() {
+      const wrap = document.getElementById("sessionList");
+      wrap.innerHTML = "";
+      if (!sessions.length) {
+        wrap.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:4px 8px;">কোনো চ্যাট নেই</div>`;
+        return;
+      }
+      sessions.forEach((s) => {
+        const row = document.createElement("div");
+        row.className = "chat-row";
+
+        const openBtn = document.createElement("button");
+        openBtn.className = "chat-open-btn";
+        openBtn.textContent = s.title;
+        openBtn.onclick = () => {
+          currentSessionId = s.id;
+          chatEl.innerHTML = "";
+          heroCard.style.display = s.messages.length ? "none" : "block";
+          s.messages.forEach((m) => appendBubble(m.text, m.role, null, [], false));
+          closeDrawer();
+        };
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "chat-del-btn";
+        delBtn.title = "চ্যাট ডিলিট করুন";
+        delBtn.textContent = "🗑";
+        delBtn.onclick = (e) => deleteSessionPermanent(s.id, e);
+
+        row.appendChild(openBtn);
+        row.appendChild(delBtn);
+        wrap.appendChild(row);
+      });
+    }
+
+    function appendBubble(text, role, metaText = null, thumbs = [], save = true) {
+      heroCard.style.display = "none";
+      const div = document.createElement("div");
+      div.className = "msg " + role;
+
+      if (thumbs && thumbs.length) {
+        const tWrap = document.createElement("div");
+        tWrap.className = "msg-thumbs";
+        thumbs.forEach((src) => {
+          const img = document.createElement("img");
+          img.src = src;
+          tWrap.appendChild(img);
+        });
+        div.appendChild(tWrap);
+      }
+
+      const txtSpan = document.createElement("span");
+      txtSpan.textContent = text;
+      div.appendChild(txtSpan);
+
+      if (metaText) {
+        const tag = document.createElement("span");
+        tag.className = "meta-tag";
+        tag.textContent = metaText;
+        div.appendChild(tag);
+      }
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+
+      if (save && role !== "temp") {
+        const sec = ensureSession(role === "user" ? (text || "ছবি") : "চ্যাট");
+        if (sec) {
+          sec.messages.push({ role, text });
+          persistSessions();
+        }
+      }
+      return div;
+    }
+
+    async function quickAsk(promptText) {
+      const imgsToSend = attachedImages.map((im) => ({ mime: im.mime, data: im.data }));
+      const thumbs = attachedImages.map((im) => im.previewUrl);
+      attachedImages = [];
+      renderPreviews();
+
+      const displayUserText = promptText || (imgsToSend.length ? `${imgsToSend.length}টি ছবি পাঠানো হয়েছে` : "");
+      appendBubble(displayUserText, "user", null, thumbs, true);
+
+      const loading = appendBubble("⚡", "ai temp", null, [], false);
+      const sec = ensureSession(displayUserText || "চ্যাট");
+      const history = (sec ? sec.messages : []).filter((m) => m.role === "user" || m.role === "model");
+      const cachedKeys = JSON.parse(localStorage.getItem(STORAGE_KEYS) || "[]");
+
+      try {
+        const r = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: promptText,
+            history,
+            model: selectedModel,
+            persona: "default",
+            net_mode: netMode,
+            keys: cachedKeys,
+            images: imgsToSend,
+          }),
+        });
+        const d = await r.json();
+        loading.remove();
+        if (d.stats) applyTelemetry(d.stats);
+        if (d.error) {
+          appendBubble("⚠️ " + d.error, "ai", null, [], false);
+          return;
+        }
+        const tag = `${d.model_used || selectedModel} • ${d.latency_ms ?? 0}ms${d.cached ? " • 0.5ms Cache" : ""}`;
+        appendBubble(d.reply, "ai", tag, [], true);
+      } catch {
+        loading.textContent = "কানেকশনে সমস্যা হয়েছে। নেটওয়ার্ক বা সার্ভার চেক করুন।";
+      }
+    }
+
+    document.getElementById("chatForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const inp = document.getElementById("msgInput");
+      const txt = inp.value.trim();
+      if (!txt && !attachedImages.length) return;
+      inp.value = "";
+      quickAsk(txt);
+    });
+  </script>
+</body>
+            </html>
