@@ -10,12 +10,22 @@ if (fs.existsSync(manifestPath)) {
       '<uses-permission android:name="android.permission.INTERNET" />\n    <application'
     );
   }
+  if (!xml.includes("android.permission.ACCESS_NETWORK_STATE")) {
+    xml = xml.replace(
+      "<application",
+      '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <application'
+    );
+  }
   if (!xml.includes("android:usesCleartextTraffic")) {
     xml = xml.replace(
       "<application",
-      '<application android:usesCleartextTraffic="true"'
+      '<application android:usesCleartextTraffic="true" android:hardwareAccelerated="true"'
     );
   }
+  xml = xml.replace(
+    /android:screenOrientation="[^"]*"/g,
+    'android:screenOrientation="unspecified"'
+  );
   fs.writeFileSync(manifestPath, xml, "utf8");
 }
 
@@ -26,6 +36,7 @@ if (fs.existsSync(gradlePropPath)) {
     "org.gradle.daemon=true",
     "org.gradle.parallel=true",
     "org.gradle.caching=true",
+    "android.useAndroidX=true",
     "org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError"
   ].join("\n");
   fs.writeFileSync(gradlePropPath, props + "\n" + fastProps + "\n", "utf8");
@@ -47,31 +58,60 @@ function findMainActivity(dir) {
 
 const mainActivityPath = findMainActivity("android/app/src/main/java");
 if (mainActivityPath && fs.existsSync(mainActivityPath)) {
-  let javaCode = fs.readFileSync(mainActivityPath, "utf8");
-  if (!javaCode.includes("setMixedContentMode")) {
-    javaCode = javaCode.replace(
-      "import com.getcapacitor.BridgeActivity;",
-      "import com.getcapacitor.BridgeActivity;\nimport android.os.Bundle;\nimport android.webkit.WebSettings;"
-    );
-    javaCode = javaCode.replace(
-      /public class MainActivity extends BridgeActivity\s*\{[\s\S]*?\n\}/,
-      `public class MainActivity extends BridgeActivity {
+  const javaCode = `package com.example.app;
+
+import android.graphics.Color;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.View;
+import android.view.Window;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
   @Override
   public void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
+
+    Window window = getWindow();
+    if (window != null) {
+      window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+      window.setStatusBarColor(Color.parseColor("#0B0F17"));
+      window.setNavigationBarColor(Color.parseColor("#0B0F17"));
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        window.setNavigationBarContrastEnforced(false);
+      }
+      View decorView = window.getDecorView();
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        int flags = decorView.getSystemUiVisibility();
+        flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        decorView.setSystemUiVisibility(flags);
+      }
+    }
+
     if (this.bridge != null && this.bridge.getWebView() != null) {
-      WebSettings s = this.bridge.getWebView().getSettings();
-      s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-      s.setDomStorageEnabled(true);
-      s.setDatabaseEnabled(true);
-      s.setCacheMode(WebSettings.LOAD_DEFAULT);
-      s.setBuiltInZoomControls(false);
-      s.setDisplayZoomControls(false);
-      s.setSupportZoom(false);
+      WebView webView = this.bridge.getWebView();
+      webView.setBackgroundColor(Color.parseColor("#0B0F17"));
+      webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+      webView.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
+      webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+
+      WebSettings settings = webView.getSettings();
+      settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+      settings.setDomStorageEnabled(true);
+      settings.setDatabaseEnabled(true);
+      settings.setJavaScriptEnabled(true);
+      settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+      settings.setBuiltInZoomControls(false);
+      settings.setDisplayZoomControls(false);
+      settings.setSupportZoom(false);
+      settings.setMediaPlaybackRequiresUserGesture(false);
     }
   }
-}`
-    );
-    fs.writeFileSync(mainActivityPath, javaCode, "utf8");
-  }
 }
+`;
+  fs.writeFileSync(mainActivityPath, javaCode, "utf8");
+}
+`;
