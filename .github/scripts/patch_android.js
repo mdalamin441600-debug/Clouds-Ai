@@ -92,20 +92,18 @@ function createCloudsLogoPng(size) {
 
   for (let y = 0; y < size; y++) {
     const rowStart = y * (1 + size * 4);
-    raw[rowStart] = 0; // filter type 0
+    raw[rowStart] = 0;
     for (let x = 0; x < size; x++) {
       const idx = rowStart + 1 + x * 4;
       const dx = x - cx;
       const dy = y - cy;
       const dist = Math.sqrt(dx * dx + dy * dy);
 
-      // Gradient background (Deep Indigo -> Electric Blue -> Cyan)
       const t = (x + y) / (2 * size);
-      let bgR = Math.round(28 + t * 18);
-      let bgG = Math.round(78 + t * 112);
-      let bgB = Math.round(216 + t * 32);
+      const bgR = Math.round(28 + t * 18);
+      const bgG = Math.round(78 + t * 112);
+      const bgB = Math.round(216 + t * 32);
 
-      // Cloud silhouette (3 overlapping circles + flat base)
       const c1 = Math.hypot((x - size * 0.36) / (size * 0.17), (y - size * 0.56) / (size * 0.16));
       const c2 = Math.hypot((x - size * 0.52) / (size * 0.22), (y - size * 0.47) / (size * 0.21));
       const c3 = Math.hypot((x - size * 0.67) / (size * 0.16), (y - size * 0.57) / (size * 0.15));
@@ -117,7 +115,6 @@ function createCloudsLogoPng(size) {
 
       const isCloud = c1 <= 1.0 || c2 <= 1.0 || c3 <= 1.0 || baseBox;
 
-      // Golden spark accent on top-right
       const sparkDist = Math.hypot(x - size * 0.75, y - size * 0.27);
       const isSpark = sparkDist <= size * 0.065;
 
@@ -132,7 +129,6 @@ function createCloudsLogoPng(size) {
         raw[idx + 2] = 255;
         raw[idx + 3] = 255;
       } else {
-        // Soft rounded edge alpha
         const edge = Math.max(0, Math.min(1, (r - dist) / 2));
         raw[idx] = bgR;
         raw[idx + 1] = bgG;
@@ -145,8 +141,8 @@ function createCloudsLogoPng(size) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(size, 0);
   ihdr.writeUInt32BE(size, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // RGBA
+  ihdr[8] = 8;
+  ihdr[9] = 6;
   ihdr[10] = 0;
   ihdr[11] = 0;
   ihdr[12] = 0;
@@ -295,145 +291,28 @@ public class MainActivity extends BridgeActivity {
 const wwwIndexPath = "www/index.html";
 if (fs.existsSync(wwwIndexPath)) {
   let html = fs.readFileSync(wwwIndexPath, "utf8");
-  const geminiAddon = `
-<style id="alamin-clouds-gemini-ui">
-  :root {
-    --clouds-bg: #f8fafc;
-    --clouds-surface: #ffffff;
-    --clouds-pill: #f0f4f9;
-    --clouds-text: #1f1f1f;
-    --clouds-muted: #5f6368;
-    --clouds-accent: #1a73e8;
-    --clouds-grad: linear-gradient(135deg, #4285f4, #9b72cb, #d96570);
-  }
-  body.clouds-dark-mode {
-    --clouds-bg: #131314;
-    --clouds-surface: #1e1f20;
-    --clouds-pill: #282a2c;
-    --clouds-text: #e3e3e3;
-    --clouds-muted: #9aa0a6;
-    --clouds-accent: #8ab4f8;
-  }
-  body {
-    background: var(--clouds-bg) !important;
-    color: var(--clouds-text) !important;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
-    -webkit-tap-highlight-color: transparent;
-  }
-  #cloudsOfflineBanner {
-    position: fixed;
-    top: 8px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 99999;
-    display: none;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 14px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 600;
-    background: var(--clouds-surface);
-    color: var(--clouds-text);
-    border: 1px solid rgba(128,128,128,0.22);
-    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-  }
-  .clouds-spark-dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--clouds-grad);
-    display: inline-block;
-  }
-</style>
-<div id="cloudsOfflineBanner">
-  <span class="clouds-spark-dot"></span>
-  <span id="cloudsOfflineText">Offline Local Mode • Instant Cache Ready</span>
-</div>
-<script id="alamin-clouds-offline-engine">
-(function() {
-  const CACHE_KEY = "ALAMIN_CLOUDS_OFFLINE_CACHE_V1";
-  let memCache = {};
-  try { memCache = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}"); } catch (_) {}
-
-  const banner = document.getElementById("cloudsOfflineBanner");
-  const bannerText = document.getElementById("cloudsOfflineText");
-
-  function updateStatus(isOffline) {
-    if (!banner || !bannerText) return;
-    if (isOffline) {
-      banner.style.display = "flex";
-      bannerText.textContent = "Offline Mode • Termux 5055 / Local Ready";
-    } else {
-      banner.style.display = "none";
-    }
-  }
-
-  function saveCache(prompt, reply) {
-    if (!prompt || !reply) return;
-    memCache[prompt.trim().toLowerCase()] = { reply, ts: Date.now() };
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify(memCache)); } catch (_) {}
-  }
-
-  function offlineSmartReply(promptText) {
-    const q = (promptText || "").trim();
-    const low = q.toLowerCase();
-    if (memCache[low]) {
-      return memCache[low].reply + "\n\n⚡ (Cached Offline Reply)";
-    }
-    if (!q) {
-      return "ALAMIN CLOUDS অফলাইন মোডে প্রস্তুত আছে। কোডিং, কমান্ড বা নোট লিখুন—ইন্টারনেট বা সার্ভার ছাড়াই তাৎক্ষণিক রেসপন্স পাবেন।";
-    }
-    if (low.includes("termux") || low.includes("python") || low.includes("code") || low.includes("কোড")) {
-      return [
-        "ALAMIN CLOUDS • Offline Coding Assist",
-        "• Termux-এ ব্যাকগ্রাউন্ড সচল রাখতে: termux-wake-lock",
-        "• লোকাল সার্ভার চালাতে: cd ~/my-ai-5055 && python3 app.py",
-        "• পোর্ট যাচাই করতে: ss -tulpn | grep 5055"
-      ].join("\n");
-    }
-    return "ALAMIN CLOUDS (Offline Ready): \"" + q + "\" — অফলাইন ক্যাশ ও লোকাল হেল্পার সক্রিয় আছে। সার্ভার 127.0.0.1:5055 চালু হলে লাইভ মডেল রেসপন্স যুক্ত হবে।";
-  }
-
-  // Intercept fetch calls when 127.0.0.1:5055 or network is offline
-  const origFetch = window.fetch;
-  if (typeof origFetch === "function") {
-    window.fetch = async function(input, init) {
-      try {
-        const res = await origFetch(input, init);
-        updateStatus(false);
-        return res;
-      } catch (err) {
-        updateStatus(true);
-        let promptVal = "";
-        try {
-          if (init && init.body) {
-            const parsed = typeof init.body === "string" ? JSON.parse(init.body) : init.body;
-            promptVal = parsed.message || parsed.prompt || parsed.q || "";
-          }
-        } catch (_) {}
-        const fallbackPayload = JSON.stringify({
-          reply: offlineSmartReply(promptVal),
-          response: offlineSmartReply(promptVal),
-          model: "alamin-clouds-offline-1ms",
-          latency_ms: 1.2,
-          offline: true
-        });
-        return new Response(fallbackPayload, {
-          status: 200,
-          headers: { "Content-Type": "application/json" }
-        });
-      }
-    };
-  }
-
-  window.addEventListener("online", () => updateStatus(false));
-  window.addEventListener("offline", () => updateStatus(true));
-  updateStatus(!navigator.onLine);
-  window.AlaminCloudsOffline = { saveCache, offlineSmartReply };
-})();
-</script>
-`;
+  const geminiAddon = [
+    '<style id="alamin-clouds-gemini-ui">',
+    ':root { --clouds-bg: #f8fafc; --clouds-surface: #ffffff; --clouds-pill: #f0f4f9; --clouds-text: #1f1f1f; --clouds-muted: #5f6368; --clouds-accent: #1a73e8; --clouds-grad: linear-gradient(135deg, #4285f4, #9b72cb, #d96570); }',
+    'body.clouds-dark-mode { --clouds-bg: #131314; --clouds-surface: #1e1f20; --clouds-pill: #282a2c; --clouds-text: #e3e3e3; --clouds-muted: #9aa0a6; --clouds-accent: #8ab4f8; }',
+    'body { background: var(--clouds-bg) !important; color: var(--clouds-text) !important; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important; -webkit-tap-highlight-color: transparent; }',
+    '#cloudsOfflineBanner { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 99999; display: none; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--clouds-surface); color: var(--clouds-text); border: 1px solid rgba(128,128,128,0.22); box-shadow: 0 4px 16px rgba(0,0,0,0.08); }',
+    '.clouds-spark-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--clouds-grad); display: inline-block; }',
+    '</style>',
+    '<div id="cloudsOfflineBanner"><span class="clouds-spark-dot"></span><span id="cloudsOfflineText">Offline Local Mode • Instant Cache Ready</span></div>',
+    '<script id="alamin-clouds-offline-engine">',
+    '(function(){',
+    'const CACHE_KEY="ALAMIN_CLOUDS_OFFLINE_CACHE_V1";',
+    'let memCache={}; try{memCache=JSON.parse(localStorage.getItem(CACHE_KEY)||"{}");}catch(_){}',
+    'const banner=document.getElementById("cloudsOfflineBanner"); const bannerText=document.getElementById("cloudsOfflineText");',
+    'function updateStatus(isOffline){ if(!banner||!bannerText) return; banner.style.display=isOffline?"flex":"none"; if(isOffline) bannerText.textContent="Offline Mode • Termux 5055 / Local Ready"; }',
+    'function saveCache(prompt,reply){ if(!prompt||!reply) return; memCache[prompt.trim().toLowerCase()]={reply,ts:Date.now()}; try{localStorage.setItem(CACHE_KEY,JSON.stringify(memCache));}catch(_){} }',
+    'function offlineSmartReply(promptText){ const q=(promptText||"").trim(); const low=q.toLowerCase(); if(memCache[low]) return memCache[low].reply+"\\n\\n⚡ (Cached Offline Reply)"; if(!q) return "ALAMIN CLOUDS অফলাইন মোডে প্রস্তুত আছে। কোডিং, কমান্ড বা নোট লিখুন।"; if(low.includes("termux")||low.includes("python")||low.includes("code")||low.includes("কোড")) return "ALAMIN CLOUDS • Offline Coding Assist\\n• termux-wake-lock\\n• cd ~/my-ai-5055 && python3 app.py"; return "ALAMIN CLOUDS (Offline Ready): \\""+q+"\\" — লোকাল ক্যাশ সক্রিয় আছে। সার্ভার 127.0.0.1:5055 চালু হলে লাইভ রেসপন্স যুক্ত হবে।"; }',
+    'const origFetch=window.fetch; if(typeof origFetch==="function"){ window.fetch=async function(input,init){ try{ const res=await origFetch(input,init); updateStatus(false); return res; }catch(err){ updateStatus(true); let promptVal=""; try{ if(init&&init.body){ const p=typeof init.body==="string"?JSON.parse(init.body):init.body; promptVal=p.message||p.prompt||p.q||""; } }catch(_){} const payload=JSON.stringify({reply:offlineSmartReply(promptVal),response:offlineSmartReply(promptVal),model:"alamin-clouds-offline-1ms",latency_ms:1.2,offline:true}); return new Response(payload,{status:200,headers:{"Content-Type":"application/json"}}); } }; }',
+    'window.addEventListener("online",()=>updateStatus(false)); window.addEventListener("offline",()=>updateStatus(true)); updateStatus(!navigator.onLine); window.AlaminCloudsOffline={saveCache,offlineSmartReply};',
+    '})();',
+    '</script>'
+  ].join("\n");
 
   if (!html.includes("alamin-clouds-gemini-ui")) {
     if (html.includes("</body>")) {
@@ -444,4 +323,3 @@ if (fs.existsSync(wwwIndexPath)) {
     fs.writeFileSync(wwwIndexPath, html, "utf8");
   }
 }
-`;
