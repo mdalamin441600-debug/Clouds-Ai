@@ -26,628 +26,532 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Prepare Native Android Project
+      - name: Setup Native Android Project
         run: |
           npm init -y
           npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android
           npx cap add android
-          node -e '
-          const fs = require("fs");
-          const path = require("path");
-          const zlib = require("zlib");
 
-          const manifestPath = "android/app/src/main/AndroidManifest.xml";
-          if (fs.existsSync(manifestPath)) {
-            let xml = fs.readFileSync(manifestPath, "utf8");
-            const perms = [
-              "<uses-permission android:name=\"android.permission.INTERNET\" />",
-              "<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\" />",
-              "<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />",
-              "<uses-permission android:name=\"android.permission.CAMERA\" />",
-              "<uses-permission android:name=\"android.permission.READ_MEDIA_IMAGES\" />",
-              "<uses-permission android:name=\"android.permission.READ_EXTERNAL_STORAGE\" android:maxSdkVersion=\"32\" />",
-              "<uses-permission android:name=\"android.permission.WRITE_EXTERNAL_STORAGE\" android:maxSdkVersion=\"32\" />",
-              "<uses-permission android:name=\"android.permission.WAKE_LOCK\" />"
-            ];
-            const missing = perms.filter((p) => {
-              const m = p.match(/name="([^"]+)"/);
-              return m && !xml.includes(m[1]);
-            });
-            if (missing.length > 0 && xml.includes("<application")) {
-              xml = xml.replace("<application", missing.join("\n    ") + "\n    <application");
-            }
-            xml = xml.replace(/android:theme="@style\/AppTheme[^"]*"/g, "android:theme=\"@android:style/Theme.Material.Light.NoActionBar\"");
-            if (!xml.includes("android:usesCleartextTraffic") && xml.includes("<application")) {
-              xml = xml.replace("<application", "<application android:usesCleartextTraffic=\"true\" android:hardwareAccelerated=\"true\"");
-            }
-            fs.writeFileSync(manifestPath, xml, "utf8");
-          }
+          cat << 'EOF' > fix_android.py
+          import os, zlib, struct
 
-          const gradleProps = "android/gradle.properties";
-          if (fs.existsSync(gradleProps)) {
-            let props = fs.readFileSync(gradleProps, "utf8");
-            props += "\norg.gradle.daemon=true\norg.gradle.parallel=true\norg.gradle.caching=true\nandroid.useAndroidX=true\norg.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=768m\n";
-            fs.writeFileSync(gradleProps, props, "utf8");
-          }
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          if os.path.exists(manifest_path):
+              with open(manifest_path, "r", encoding="utf-8") as f:
+                  xml = f.read()
+              perms = [
+                  '<uses-permission android:name="android.permission.INTERNET" />',
+                  '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
+                  '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+                  '<uses-permission android:name="android.permission.CAMERA" />',
+                  '<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />',
+                  '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
+                  '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
+                  '<uses-permission android:name="android.permission.WAKE_LOCK" />',
+              ]
+              missing = [p for p in perms if p.split('"')[1] not in xml]
+              if missing and "<application" in xml:
+                  xml = xml.replace("<application", "\n    ".join(missing) + "\n    <application", 1)
+              xml = xml.replace('android:theme="@style/AppTheme.NoActionBarLaunch"', 'android:theme="@android:style/Theme.Material.Light.NoActionBar"')
+              xml = xml.replace('android:theme="@style/AppTheme"', 'android:theme="@android:style/Theme.Material.Light.NoActionBar"')
+              if "android:usesCleartextTraffic" not in xml and "<application" in xml:
+                  xml = xml.replace("<application", '<application android:usesCleartextTraffic="true" android:hardwareAccelerated="true"', 1)
+              with open(manifest_path, "w", encoding="utf-8") as f:
+                  f.write(xml)
 
-          function crc32(buf) {
-            let c = 0xffffffff;
-            for (let i = 0; i < buf.length; i++) {
-              c ^= buf[i];
-              for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-            }
-            return (c ^ 0xffffffff) >>> 0;
-          }
+          gradle_props = "android/gradle.properties"
+          if os.path.exists(gradle_props):
+              with open(gradle_props, "r", encoding="utf-8") as f:
+                  props = f.read()
+              props += "\norg.gradle.daemon=true\norg.gradle.parallel=true\norg.gradle.caching=true\nandroid.useAndroidX=true\norg.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=768m\n"
+              with open(gradle_props, "w", encoding="utf-8") as f:
+                  f.write(props)
 
-          function chunk(type, data) {
-            const len = Buffer.alloc(4);
-            len.writeUInt32BE(data.length, 0);
-            const t = Buffer.from(type, "ascii");
-            const crc = Buffer.alloc(4);
-            crc.writeUInt32BE(crc32(Buffer.concat([t, data])), 0);
-            return Buffer.concat([len, t, data, crc]);
-          }
+          def make_png(size):
+              raw = bytearray()
+              for y in range(size):
+                  raw.append(0)
+                  for x in range(size):
+                      c1 = (((x - size * 0.35) / (size * 0.17)) ** 2 + ((y - size * 0.57) / (size * 0.16)) ** 2) ** 0.5
+                      c2 = (((x - size * 0.52) / (size * 0.22)) ** 2 + ((y - size * 0.47) / (size * 0.21)) ** 2) ** 0.5
+                      c3 = (((x - size * 0.68) / (size * 0.16)) ** 2 + ((y - size * 0.58) / (size * 0.15)) ** 2) ** 0.5
+                      base = (size * 0.33 <= x <= size * 0.70) and (size * 0.54 <= y <= size * 0.69)
+                      spark = (((x - size * 0.76) / (size * 0.068)) ** 2 + ((y - size * 0.26) / (size * 0.068)) ** 2) ** 0.5
+                      if spark <= 1.0:
+                          raw.extend([250, 204, 21, 255])
+                      elif c1 <= 1.0 or c2 <= 1.0 or c3 <= 1.0 or base:
+                          raw.extend([255, 255, 255, 255])
+                      else:
+                          raw.extend([26, 115, 232, 255])
+              def chunk(ctype, data):
+                  crc = zlib.crc32(ctype + data) & 0xFFFFFFFF
+                  return struct.pack("!I", len(data)) + ctype + data + struct.pack("!I", crc)
+              ihdr = struct.pack("!IIBBBBB", size, size, 8, 6, 0, 0, 0)
+              idat = zlib.compress(bytes(raw), level=9)
+              return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b"")
 
-          function makeLogo(size) {
-            const raw = Buffer.alloc(size * (1 + size * 4));
-            for (let y = 0; y < size; y++) {
-              const rs = y * (1 + size * 4);
-              raw[rs] = 0;
-              for (let x = 0; x < size; x++) {
-                const idx = rs + 1 + x * 4;
-                const c1 = Math.hypot((x - size * 0.35) / (size * 0.17), (y - size * 0.57) / (size * 0.16));
-                const c2 = Math.hypot((x - size * 0.52) / (size * 0.22), (y - size * 0.47) / (size * 0.21));
-                const c3 = Math.hypot((x - size * 0.68) / (size * 0.16), (y - size * 0.58) / (size * 0.15));
-                const base = x >= size * 0.33 && x <= size * 0.70 && y >= size * 0.54 && y <= size * 0.69;
-                const spark = Math.hypot((x - size * 0.76) / (size * 0.068), (y - size * 0.26) / (size * 0.068));
-                if (spark <= 1.0) {
-                  raw[idx] = 250; raw[idx + 1] = 204; raw[idx + 2] = 21; raw[idx + 3] = 255;
-                } else if (c1 <= 1.0 || c2 <= 1.0 || c3 <= 1.0 || base) {
-                  raw[idx] = 255; raw[idx + 1] = 255; raw[idx + 2] = 255; raw[idx + 3] = 255;
-                } else {
-                  raw[idx] = 26; raw[idx + 1] = 115; raw[idx + 2] = 232; raw[idx + 3] = 255;
-                }
-              }
-            }
-            const ihdr = Buffer.alloc(13);
-            ihdr.writeUInt32BE(size, 0);
-            ihdr.writeUInt32BE(size, 4);
-            ihdr[8] = 8;
-            ihdr[9] = 6;
-            const idat = zlib.deflateSync(raw, { level: 9 });
-            return Buffer.concat([
-              Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-              chunk("IHDR", ihdr),
-              chunk("IDAT", idat),
-              chunk("IEND", Buffer.alloc(0))
-            ]);
-          }
+          for folder, px in {"mipmap-mdpi": 48, "mipmap-hdpi": 72, "mipmap-xhdpi": 96, "mipmap-xxhdpi": 144, "mipmap-xxxhdpi": 192}.items():
+              d = os.path.join("android/app/src/main/res", folder)
+              if os.path.isdir(d):
+                  png = make_png(px)
+                  for name in ("ic_launcher.png", "ic_launcher_round.png"):
+                      with open(os.path.join(d, name), "wb") as f:
+                          f.write(png)
 
-          const sizes = {
-            "mipmap-mdpi": 48,
-            "mipmap-hdpi": 72,
-            "mipmap-xhdpi": 96,
-            "mipmap-xxhdpi": 144,
-            "mipmap-xxxhdpi": 192
-          };
-          for (const [f, px] of Object.entries(sizes)) {
-            const d = path.join("android/app/src/main/res", f);
-            if (fs.existsSync(d)) {
-              const png = makeLogo(px);
-              fs.writeFileSync(path.join(d, "ic_launcher.png"), png);
-              fs.writeFileSync(path.join(d, "ic_launcher_round.png"), png);
-            }
-          }
+          main_java = None
+          for root_dir, _, files in os.walk("android/app/src/main/java"):
+              if "MainActivity.java" in files:
+                  main_java = os.path.join(root_dir, "MainActivity.java")
+                  break
 
-          function findMain(dir) {
-            if (!fs.existsSync(dir)) return null;
-            for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-              const p = path.join(dir, e.name);
-              if (e.isDirectory()) {
-                const r = findMain(p);
-                if (r) return r;
-              } else if (e.name === "MainActivity.java") {
-                return p;
-              }
-            }
-            return null;
-          }
+          if main_java:
+              pkg = "com.example.app"
+              with open(main_java, "r", encoding="utf-8") as f:
+                  for line in f:
+                      s = line.strip()
+                      if s.startswith("package ") and s.endswith(";"):
+                          pkg = s[8:-1].strip()
+                          break
 
-          const mainPath = findMain("android/app/src/main/java");
-          if (mainPath && fs.existsSync(mainPath)) {
-            let pkg = "com.example.app";
-            const existing = fs.readFileSync(mainPath, "utf8");
-            const pm = existing.match(/^\s*package\s+([^;]+);/m);
-            if (pm) pkg = pm[1].trim();
-
-            const javaLines = [
-              "package " + pkg + ";",
-              "import android.Manifest;",
-              "import android.app.Activity;",
-              "import android.app.AlertDialog;",
-              "import android.content.Context;",
-              "import android.content.pm.PackageManager;",
-              "import android.graphics.Color;",
-              "import android.graphics.Typeface;",
-              "import android.graphics.drawable.GradientDrawable;",
-              "import android.os.Build;",
-              "import android.os.Bundle;",
-              "import android.text.InputType;",
-              "import android.util.TypedValue;",
-              "import android.view.Gravity;",
-              "import android.view.View;",
-              "import android.view.ViewGroup;",
-              "import android.view.Window;",
-              "import android.widget.Button;",
-              "import android.widget.EditText;",
-              "import android.widget.HorizontalScrollView;",
-              "import android.widget.LinearLayout;",
-              "import android.widget.ScrollView;",
-              "import android.widget.TextView;",
-              "import java.io.BufferedReader;",
-              "import java.io.InputStreamReader;",
-              "import java.io.OutputStream;",
-              "import java.net.HttpURLConnection;",
-              "import java.net.URL;",
-              "import java.nio.charset.StandardCharsets;",
-              "import java.util.ArrayList;",
-              "import java.util.List;",
-              "import java.util.concurrent.ExecutorService;",
-              "import java.util.concurrent.Executors;",
-              "import org.json.JSONArray;",
-              "import org.json.JSONObject;",
-              "public class MainActivity extends Activity {",
-              "  private static final String PREFS = \"alamin_clouds_native_store\";",
-              "  private static final String K_TOK = \"bot_token\";",
-              "  private static final String K_EP = \"termux_url\";",
-              "  private static final String K_UI = \"live_ui_json\";",
-              "  private static final String K_CARDS_SHOWN = \"ui_cards_signature\";",
-              "  private static final String DEF_EP = \"http://127.0.0.1:5055/api/chat\";",
-              "  private final ExecutorService pool = Executors.newSingleThreadExecutor();",
-              "  private LinearLayout root, topBar, statusCard, quickRow, inputBar, chatList;",
-              "  private HorizontalScrollView quickScroll;",
-              "  private ScrollView scroll;",
-              "  private EditText input;",
-              "  private TextView titleTv, statusTv, tokenTv;",
-              "  private Button syncBtn, tokBtn, thmBtn, sendBtn;",
-              "  private boolean dark = false;",
-              "  private String uiTitle = \"ALAMIN CLOUDS\";",
-              "  private String uiStatus = \"Offline + Termux 5055\";",
-              "  private String uiHint = \"Ask ALAMIN CLOUDS...\";",
-              "  private String cBgLight = \"#F8FAFC\", cCardLight = \"#F0F4F9\", cTextLight = \"#1F1F1F\", cMutedLight = \"#5F6368\", cBorderLight = \"#DCE3EC\", cAccentLight = \"#1A73E8\";",
-              "  private String cBgDark = \"#131314\", cCardDark = \"#1E1F20\", cTextDark = \"#E3E3E3\", cMutedDark = \"#9AA0A6\", cBorderDark = \"#33363A\", cAccentDark = \"#8AB4F8\";",
-              "  @Override",
-              "  protected void onCreate(Bundle savedInstanceState) {",
-              "    super.onCreate(savedInstanceState);",
-              "    Window w = getWindow();",
-              "    if (w != null) {",
-              "      w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);",
-              "      w.setStatusBarColor(Color.parseColor(\"#F8FAFC\"));",
-              "      w.setNavigationBarColor(Color.parseColor(\"#F8FAFC\"));",
-              "    }",
-              "    requestPerms();",
-              "    buildScreen();",
-              "    loadCachedUiConfig(true);",
-              "    applyTheme();",
-              "    addBubble(\"ALAMIN CLOUDS\", \"Native Auto-Sync UI চালু হয়েছে! Termux থেকে UI, থিম, বাটন ও কার্ড আপডেট করলে অ্যাপ খুললেই নিজে নিজে আপডেট হবে।\", false);",
-              "    syncUiFromTermux(false);",
-              "  }",
-              "  @Override",
-              "  protected void onResume() {",
-              "    super.onResume();",
-              "    syncUiFromTermux(false);",
-              "  }",
-              "  private void requestPerms() {",
-              "    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;",
-              "    List<String> req = new ArrayList<>();",
-              "    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {",
-              "      if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) req.add(Manifest.permission.POST_NOTIFICATIONS);",
-              "      if (checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) req.add(Manifest.permission.READ_MEDIA_IMAGES);",
-              "    } else {",
-              "      if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) req.add(Manifest.permission.READ_EXTERNAL_STORAGE);",
-              "    }",
-              "    if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) req.add(Manifest.permission.CAMERA);",
-              "    if (!req.isEmpty()) requestPermissions(req.toArray(new String[0]), 2055);",
-              "  }",
-              "  private int dp(int v) {",
-              "    return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()));",
-              "  }",
-              "  private int safeColor(String hex, String fallback) {",
-              "    try { return Color.parseColor(hex.trim()); } catch (Exception e) { return Color.parseColor(fallback); }",
-              "  }",
-              "  private GradientDrawable cardBg(int color, int radiusDp, int strokeColor) {",
-              "    GradientDrawable gd = new GradientDrawable();",
-              "    gd.setColor(color);",
-              "    gd.setCornerRadius(dp(radiusDp));",
-              "    if (strokeColor != 0) gd.setStroke(dp(1), strokeColor);",
-              "    return gd;",
-              "  }",
-              "  private void buildScreen() {",
-              "    root = new LinearLayout(this);",
-              "    root.setOrientation(LinearLayout.VERTICAL);",
-              "    root.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));",
-              "    topBar = new LinearLayout(this);",
-              "    topBar.setOrientation(LinearLayout.HORIZONTAL);",
-              "    topBar.setGravity(Gravity.CENTER_VERTICAL);",
-              "    topBar.setPadding(dp(12), dp(10), dp(12), dp(8));",
-              "    topBar.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));",
-              "    titleTv = new TextView(this);",
-              "    titleTv.setText(uiTitle);",
-              "    titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);",
-              "    titleTv.setTypeface(Typeface.DEFAULT_BOLD);",
-              "    titleTv.setSingleLine(true);",
-              "    LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);",
-              "    tLp.setMarginEnd(dp(6));",
-              "    titleTv.setLayoutParams(tLp);",
-              "    syncBtn = new Button(this);",
-              "    syncBtn.setText(\"Sync\");",
-              "    syncBtn.setAllCaps(false);",
-              "    syncBtn.setSingleLine(true);",
-              "    syncBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);",
-              "    syncBtn.setPadding(dp(10), dp(4), dp(10), dp(4));",
-              "    LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));",
-              "    sLp.setMarginEnd(dp(4));",
-              "    syncBtn.setLayoutParams(sLp);",
-              "    syncBtn.setOnClickListener(v -> syncUiFromTermux(true));",
-              "    tokBtn = new Button(this);",
-              "    tokBtn.setText(\"Token\");",
-              "    tokBtn.setAllCaps(false);",
-              "    tokBtn.setSingleLine(true);",
-              "    tokBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);",
-              "    tokBtn.setPadding(dp(10), dp(4), dp(10), dp(4));",
-              "    LinearLayout.LayoutParams tokLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));",
-              "    tokLp.setMarginEnd(dp(4));",
-              "    tokBtn.setLayoutParams(tokLp);",
-              "    tokBtn.setOnClickListener(v -> openTokenModal());",
-              "    thmBtn = new Button(this);",
-              "    thmBtn.setText(\"Theme\");",
-              "    thmBtn.setAllCaps(false);",
-              "    thmBtn.setSingleLine(true);",
-              "    thmBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);",
-              "    thmBtn.setPadding(dp(10), dp(4), dp(10), dp(4));",
-              "    thmBtn.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)));",
-              "    thmBtn.setOnClickListener(v -> { dark = !dark; applyTheme(); });",
-              "    topBar.addView(titleTv); topBar.addView(syncBtn); topBar.addView(tokBtn); topBar.addView(thmBtn);",
-              "    root.addView(topBar);",
-              "    statusCard = new LinearLayout(this);",
-              "    statusCard.setOrientation(LinearLayout.HORIZONTAL);",
-              "    statusCard.setGravity(Gravity.CENTER_VERTICAL);",
-              "    statusCard.setPadding(dp(12), dp(7), dp(12), dp(7));",
-              "    LinearLayout.LayoutParams stCardLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);",
-              "    stCardLp.setMargins(dp(12), dp(2), dp(12), dp(4));",
-              "    statusCard.setLayoutParams(stCardLp);",
-              "    statusTv = new TextView(this);",
-              "    statusTv.setText(uiStatus);",
-              "    statusTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);",
-              "    statusTv.setTypeface(Typeface.DEFAULT_BOLD);",
-              "    statusTv.setSingleLine(true);",
-              "    LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);",
-              "    stLp.setMarginEnd(dp(8));",
-              "    statusTv.setLayoutParams(stLp);",
-              "    tokenTv = new TextView(this);",
-              "    tokenTv.setText(getTokenLabel());",
-              "    tokenTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);",
-              "    tokenTv.setSingleLine(true);",
-              "    tokenTv.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));",
-              "    statusCard.addView(statusTv); statusCard.addView(tokenTv);",
-              "    root.addView(statusCard);",
-              "    quickScroll = new HorizontalScrollView(this);",
-              "    quickScroll.setHorizontalScrollBarEnabled(false);",
-              "    quickScroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));",
-              "    quickRow = new LinearLayout(this);",
-              "    quickRow.setOrientation(LinearLayout.HORIZONTAL);",
-              "    quickRow.setPadding(dp(12), dp(2), dp(12), dp(6));",
-              "    quickScroll.addView(quickRow);",
-              "    root.addView(quickScroll);",
-              "    renderQuickChips(null);",
-              "    scroll = new ScrollView(this);",
-              "    scroll.setFillViewport(true);",
-              "    scroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));",
-              "    chatList = new LinearLayout(this);",
-              "    chatList.setOrientation(LinearLayout.VERTICAL);",
-              "    chatList.setPadding(dp(12), dp(6), dp(12), dp(14));",
-              "    chatList.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));",
-              "    scroll.addView(chatList);",
-              "    root.addView(scroll);",
-              "    inputBar = new LinearLayout(this);",
-              "    inputBar.setOrientation(LinearLayout.HORIZONTAL);",
-              "    inputBar.setGravity(Gravity.CENTER_VERTICAL);",
-              "    inputBar.setPadding(dp(10), dp(6), dp(10), dp(6));",
-              "    LinearLayout.LayoutParams inBarLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);",
-              "    inBarLp.setMargins(dp(10), dp(4), dp(10), dp(10));",
-              "    inputBar.setLayoutParams(inBarLp);",
-              "    input = new EditText(this);",
-              "    input.setHint(uiHint);",
-              "    input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);",
-              "    input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);",
-              "    input.setMaxLines(3);",
-              "    input.setBackgroundColor(Color.TRANSPARENT);",
-              "    input.setPadding(dp(8), dp(6), dp(8), dp(6));",
-              "    LinearLayout.LayoutParams inpLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);",
-              "    inpLp.setMarginEnd(dp(6));",
-              "    input.setLayoutParams(inpLp);",
-              "    sendBtn = new Button(this);",
-              "    sendBtn.setText(\"Send\");",
-              "    sendBtn.setAllCaps(false);",
-              "    sendBtn.setSingleLine(true);",
-              "    sendBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);",
-              "    sendBtn.setPadding(dp(12), dp(4), dp(12), dp(4));",
-              "    sendBtn.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)));",
-              "    sendBtn.setOnClickListener(v -> sendPrompt());",
-              "    inputBar.addView(input); inputBar.addView(sendBtn);",
-              "    root.addView(inputBar);",
-              "    setContentView(root);",
-              "  }",
-              "  private void renderQuickChips(JSONArray chipsArr) {",
-              "    if (quickRow == null) return;",
-              "    quickRow.removeAllViews();",
-              "    String[] defaults = new String[]{\"Termux Status\", \"Offline Code\", \"Clear Chat\"};",
-              "    List<String> labels = new ArrayList<>();",
-              "    if (chipsArr != null && chipsArr.length() > 0) {",
-              "      for (int i = 0; i < chipsArr.length(); i++) {",
-              "        String s = chipsArr.optString(i, \"\").trim();",
-              "        if (!s.isEmpty()) labels.add(s);",
-              "      }",
-              "    }",
-              "    if (labels.isEmpty()) {",
-              "      for (String d : defaults) labels.add(d);",
-              "    }",
-              "    int chipBg = dark ? safeColor(cCardDark, \"#1E1F20\") : safeColor(cCardLight, \"#F0F4F9\");",
-              "    int chipTxt = dark ? safeColor(cTextDark, \"#E3E3E3\") : safeColor(cTextLight, \"#1F1F1F\");",
-              "    int chipBrd = dark ? safeColor(cBorderDark, \"#33363A\") : safeColor(cBorderLight, \"#DCE3EC\");",
-              "    for (final String lbl : labels) {",
-              "      Button chip = new Button(this);",
-              "      chip.setText(lbl);",
-              "      chip.setAllCaps(false);",
-              "      chip.setSingleLine(true);",
-              "      chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);",
-              "      chip.setPadding(dp(10), dp(2), dp(10), dp(2));",
-              "      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(30));",
-              "      lp.setMarginEnd(dp(6));",
-              "      chip.setLayoutParams(lp);",
-              "      chip.setBackground(cardBg(chipBg, 14, chipBrd));",
-              "      chip.setTextColor(chipTxt);",
-              "      chip.setOnClickListener(v -> {",
-              "        if (\"Clear Chat\".equalsIgnoreCase(lbl)) {",
-              "          chatList.removeAllViews();",
-              "          addBubble(uiTitle, \"চ্যাট পরিষ্কার করা হয়েছে।\", false);",
-              "        } else {",
-              "          input.setText(lbl);",
-              "          sendPrompt();",
-              "        }",
-              "      });",
-              "      quickRow.addView(chip);",
-              "    }",
-              "  }",
-              "  private void applyUiJson(String rawJson, boolean showNewCards) {",
-              "    if (rawJson == null || rawJson.trim().isEmpty()) return;",
-              "    try {",
-              "      JSONObject cfg = new JSONObject(rawJson.trim());",
-              "      if (cfg.has(\"dark\")) dark = cfg.optBoolean(\"dark\", dark);",
-              "      uiTitle = cfg.optString(\"title\", uiTitle);",
-              "      uiStatus = cfg.optString(\"status\", uiStatus);",
-              "      uiHint = cfg.optString(\"hint\", uiHint);",
-              "      cBgLight = cfg.optString(\"bg_light\", cBgLight);",
-              "      cCardLight = cfg.optString(\"card_light\", cCardLight);",
-              "      cTextLight = cfg.optString(\"text_light\", cTextLight);",
-              "      cMutedLight = cfg.optString(\"muted_light\", cMutedLight);",
-              "      cBorderLight = cfg.optString(\"border_light\", cBorderLight);",
-              "      cAccentLight = cfg.optString(\"accent_light\", cAccentLight);",
-              "      cBgDark = cfg.optString(\"bg_dark\", cBgDark);",
-              "      cCardDark = cfg.optString(\"card_dark\", cCardDark);",
-              "      cTextDark = cfg.optString(\"text_dark\", cTextDark);",
-              "      cMutedDark = cfg.optString(\"muted_dark\", cMutedDark);",
-              "      cBorderDark = cfg.optString(\"border_dark\", cBorderDark);",
-              "      cAccentDark = cfg.optString(\"accent_dark\", cAccentDark);",
-              "      String newEp = cfg.optString(\"endpoint\", \"\").trim();",
-              "      if (!newEp.isEmpty()) {",
-              "        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(K_EP, newEp).apply();",
-              "      }",
-              "      titleTv.setText(uiTitle);",
-              "      statusTv.setText(uiStatus);",
-              "      input.setHint(uiHint);",
-              "      renderQuickChips(cfg.optJSONArray(\"quick_actions\"));",
-              "      applyTheme();",
-              "      if (showNewCards && cfg.has(\"cards\")) {",
-              "        JSONArray cards = cfg.optJSONArray(\"cards\");",
-              "        if (cards != null && cards.length() > 0) {",
-              "          String sig = cards.toString();",
-              "          String prevSig = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(K_CARDS_SHOWN, \"\");",
-              "          if (!sig.equals(prevSig)) {",
-              "            getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(K_CARDS_SHOWN, sig).apply();",
-              "            for (int i = 0; i < cards.length(); i++) {",
-              "              JSONObject item = cards.optJSONObject(i);",
-              "              if (item != null) {",
-              "                String cTitle = item.optString(\"title\", uiTitle);",
-              "                String cBody = item.optString(\"body\", \"\");",
-              "                if (!cBody.isEmpty()) addBubble(cTitle, cBody, false);",
-              "              }",
-              "            }",
-              "          }",
-              "        }",
-              "      }",
-              "    } catch (Exception ignored) {}",
-              "  }",
-              "  private void loadCachedUiConfig(boolean showNewCards) {",
-              "    String saved = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(K_UI, \"\");",
-              "    if (!saved.isEmpty()) applyUiJson(saved, showNewCards);",
-              "  }",
-              "  private void syncUiFromTermux(boolean manual) {",
-              "    final String ep = readEndpoint();",
-              "    String uiUrl = ep.endsWith(\"/api/chat\") ? ep.substring(0, ep.length() - 9) + \"/api/ui\" : \"http://127.0.0.1:5055/api/ui\";",
-              "    pool.execute(() -> {",
-              "      HttpURLConnection c = null;",
-              "      try {",
-              "        c = (HttpURLConnection) new URL(uiUrl).openConnection();",
-              "        c.setConnectTimeout(1000);",
-              "        c.setReadTimeout(2500);",
-              "        c.setRequestMethod(\"GET\");",
-              "        if (c.getResponseCode() >= 200 && c.getResponseCode() < 300) {",
-              "          StringBuilder sb = new StringBuilder();",
-              "          try (BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {",
-              "            String line; while ((line = br.readLine()) != null) sb.append(line);",
-              "          }",
-              "          final String body = sb.toString().trim();",
-              "          if (!body.isEmpty() && body.startsWith(\"{\")) {",
-              "            getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(K_UI, body).apply();",
-              "            runOnUiThread(() -> {",
-              "              applyUiJson(body, true);",
-              "              if (manual) addBubble(uiTitle, \"Termux থেকে নতুন UI কনফিগ অটো-আপডেট হয়েছে!\", false);",
-              "            });",
-              "            return;",
-              "          }",
-              "        }",
-              "      } catch (Exception ignored) {}",
-              "      finally { if (c != null) c.disconnect(); }",
-              "      if (manual) {",
-              "        runOnUiThread(() -> addBubble(uiTitle, \"Termux UI সার্ভার (127.0.0.1:5055/api/ui) অফলাইনে আছে—সেভ করা লোকাল UI সক্রিয় রয়েছে।\", false));",
-              "      }",
-              "    });",
-              "  }",
-              "  private void applyTheme() {",
-              "    int bg = dark ? safeColor(cBgDark, \"#131314\") : safeColor(cBgLight, \"#F8FAFC\");",
-              "    int card = dark ? safeColor(cCardDark, \"#1E1F20\") : safeColor(cCardLight, \"#F0F4F9\");",
-              "    int txt = dark ? safeColor(cTextDark, \"#E3E3E3\") : safeColor(cTextLight, \"#1F1F1F\");",
-              "    int muted = dark ? safeColor(cMutedDark, \"#9AA0A6\") : safeColor(cMutedLight, \"#5F6368\");",
-              "    int brd = dark ? safeColor(cBorderDark, \"#33363A\") : safeColor(cBorderLight, \"#DCE3EC\");",
-              "    int accent = dark ? safeColor(cAccentDark, \"#8AB4F8\") : safeColor(cAccentLight, \"#1A73E8\");",
-              "    root.setBackgroundColor(bg); topBar.setBackgroundColor(bg); titleTv.setTextColor(txt);",
-              "    statusCard.setBackground(cardBg(card, 16, brd)); statusTv.setTextColor(accent); tokenTv.setTextColor(muted);",
-              "    inputBar.setBackground(cardBg(card, 22, brd)); input.setTextColor(txt); input.setHintTextColor(muted);",
-              "    syncBtn.setBackground(cardBg(bg, 14, brd)); syncBtn.setTextColor(accent);",
-              "    tokBtn.setBackground(cardBg(accent, 14, 0)); tokBtn.setTextColor(dark ? Color.parseColor(\"#0F172A\") : Color.WHITE);",
-              "    thmBtn.setBackground(cardBg(bg, 14, brd)); thmBtn.setTextColor(txt);",
-              "    sendBtn.setBackground(cardBg(safeColor(cAccentLight, \"#1A73E8\"), 14, 0)); sendBtn.setTextColor(Color.WHITE);",
-              "    if (getWindow() != null) {",
-              "      getWindow().setStatusBarColor(bg);",
-              "      getWindow().setNavigationBarColor(bg);",
-              "    }",
-              "  }",
-              "  private String readToken() { return getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(K_TOK, \"\"); }",
-              "  private String readEndpoint() { return getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(K_EP, DEF_EP); }",
-              "  private String getTokenLabel() {",
-              "    String t = readToken().trim();",
-              "    if (t.isEmpty()) return \"Token: None\";",
-              "    return t.length() <= 6 ? \"Token: ***\" : \"Token: \" + t.substring(0, 3) + \"...\" + t.substring(t.length() - 3);",
-              "  }",
-              "  private void openTokenModal() {",
-              "    LinearLayout box = new LinearLayout(this);",
-              "    box.setOrientation(LinearLayout.VERTICAL);",
-              "    box.setPadding(dp(18), dp(12), dp(18), dp(6));",
-              "    final EditText tokBox = new EditText(this); tokBox.setHint(\"নতুন Token লিখুন বা পরিবর্তন করুন\"); tokBox.setText(readToken()); tokBox.setSingleLine(true);",
-              "    final EditText epBox = new EditText(this); epBox.setHint(\"Endpoint URL\"); epBox.setText(readEndpoint()); epBox.setSingleLine(true);",
-              "    box.addView(tokBox); box.addView(epBox);",
-              "    new AlertDialog.Builder(this).setTitle(\"Token & Termux Endpoint\").setView(box)",
-              "      .setPositiveButton(\"Save\", (d, w) -> {",
-              "        String ep = epBox.getText().toString().trim(); if (ep.isEmpty()) ep = DEF_EP;",
-              "        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(K_TOK, tokBox.getText().toString().trim()).putString(K_EP, ep).apply();",
-              "        tokenTv.setText(getTokenLabel());",
-              "        addBubble(uiTitle, \"টোকেন সেভ/আপডেট হয়েছে (\" + getTokenLabel() + \")।\", false);",
-              "      })",
-              "      .setNeutralButton(\"Change / Clear\", (d, w) -> {",
-              "        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(K_TOK).apply();",
-              "        tokenTv.setText(getTokenLabel());",
-              "        addBubble(uiTitle, \"আগের টোকেন ক্লিয়ার করা হয়েছে। Token বাটনে গিয়ে নতুন টোকেন দিন।\", false);",
-              "      })",
-              "      .setNegativeButton(\"Cancel\", null).show();",
-              "  }",
-              "  private String extractCleanReply(String raw) {",
-              "    if (raw == null || raw.trim().isEmpty()) return null;",
-              "    String trimmed = raw.trim();",
-              "    try {",
-              "      if (trimmed.startsWith(\"{\")) {",
-              "        JSONObject obj = new JSONObject(trimmed);",
-              "        if (obj.has(\"ui\")) {",
-              "          Object u = obj.get(\"ui\");",
-              "          String uStr = (u instanceof JSONObject) ? u.toString() : obj.optString(\"ui\", \"\");",
-              "          if (!uStr.isEmpty() && uStr.trim().startsWith(\"{\")) {",
-              "            getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(K_UI, uStr).apply();",
-              "            runOnUiThread(() -> applyUiJson(uStr, true));",
-              "          }",
-              "        }",
-              "        String msg = obj.optString(\"reply\", \"\");",
-              "        if (msg.isEmpty()) msg = obj.optString(\"response\", \"\");",
-              "        if (msg.isEmpty()) msg = obj.optString(\"message\", \"\");",
-              "        if (msg.isEmpty()) msg = obj.optString(\"text\", \"\");",
-              "        if (!msg.isEmpty()) {",
-              "          String model = obj.optString(\"model_used\", obj.optString(\"model\", \"\"));",
-              "          double lat = obj.optDouble(\"latency_ms\", -1);",
-              "          StringBuilder meta = new StringBuilder();",
-              "          if (!model.isEmpty()) meta.append(model);",
-              "          if (lat >= 0) {",
-              "            if (meta.length() > 0) meta.append(\" • \");",
-              "            meta.append(String.format(java.util.Locale.US, \"%.1fms\", lat));",
-              "          }",
-              "          return meta.length() > 0 ? (msg + \"\\n\\n\" + meta.toString()) : msg;",
-              "        }",
-              "      }",
-              "    } catch (Exception ignored) {}",
-              "    return trimmed;",
-              "  }",
-              "  private void sendPrompt() {",
-              "    String q = input.getText().toString().trim(); if (q.isEmpty()) return;",
-              "    input.setText(\"\"); addBubble(\"You\", q, true); statusTv.setText(\"Working...\");",
-              "    final String tok = readToken(), ep = readEndpoint();",
-              "    pool.execute(() -> {",
-              "      String ans = queryTermux(ep, tok, q); if (ans == null) ans = offlineAssistant(q, tok);",
-              "      final String out = ans;",
-              "      runOnUiThread(() -> { addBubble(uiTitle, out, false); statusTv.setText(uiStatus); });",
-              "    });",
-              "  }",
-              "  private String queryTermux(String ep, String tok, String q) {",
-              "    HttpURLConnection c = null;",
-              "    try {",
-              "      c = (HttpURLConnection) new URL(ep).openConnection();",
-              "      c.setConnectTimeout(1200); c.setReadTimeout(4500);",
-              "      c.setRequestMethod(\"POST\"); c.setDoOutput(true);",
-              "      c.setRequestProperty(\"Content-Type\", \"application/json; charset=UTF-8\");",
-              "      if (!tok.isEmpty()) { c.setRequestProperty(\"Authorization\", \"Bearer \" + tok); c.setRequestProperty(\"X-Bot-Token\", tok); }",
-              "      String body = \"{\\\"message\\\":\\\"\" + q.replace(\"\\\\\", \"\\\\\\\\\").replace(\"\\\"\", \"\\\\\\\"\").replace(\"\\n\", \"\\\\n\") + \"\\\",\\\"token\\\":\\\"\" + tok.replace(\"\\\"\", \"\\\\\\\"\") + \"\\\"}\";",
-              "      try (OutputStream os = c.getOutputStream()) { os.write(body.getBytes(StandardCharsets.UTF_8)); }",
-              "      if (c.getResponseCode() >= 200 && c.getResponseCode() < 300) {",
-              "        StringBuilder sb = new StringBuilder();",
-              "        try (BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {",
-              "          String line; while ((line = br.readLine()) != null) sb.append(line);",
-              "        }",
-              "        return extractCleanReply(sb.toString());",
-              "      }",
-              "      return null;",
-              "    } catch (Exception e) { return null; } finally { if (c != null) c.disconnect(); }",
-              "  }",
-              "  private String offlineAssistant(String q, String tok) {",
-              "    String low = q.toLowerCase();",
-              "    String tInfo = tok.isEmpty() ? \"Token সেট করা নেই (Token বাটনে দিন)\" : \"Token সক্রিয় (\" + getTokenLabel() + \")\";",
-              "    if (low.contains(\"termux\") || low.contains(\"python\") || low.contains(\"code\") || low.contains(\"কোড\")) {",
-              "      return \"Offline Coding Helper:\\n• termux-wake-lock\\n• cd ~/my-ai-5055 && python3 app.py\\n• \" + tInfo;",
-              "    }",
-              "    return \"Offline Ready:\\n\\\"\" + q + \"\\\"\\n\\n• অফলাইন লোকাল মোড সক্রিয় আছে।\\n• Termux 5055 চালু থাকলে লাইভ রেসপন্স যুক্ত হবে।\\n• \" + tInfo;",
-              "  }",
-              "  private void addBubble(String who, String text, boolean user) {",
-              "    LinearLayout b = new LinearLayout(this);",
-              "    b.setOrientation(LinearLayout.VERTICAL); b.setPadding(dp(14), dp(10), dp(14), dp(10));",
-              "    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);",
-              "    lp.setMargins(user ? dp(52) : dp(2), dp(5), user ? dp(2) : dp(52), dp(5));",
-              "    lp.gravity = user ? Gravity.END : Gravity.START; b.setLayoutParams(lp);",
-              "    int bg = user ? safeColor(cAccentLight, \"#1A73E8\") : (dark ? safeColor(cCardDark, \"#1E1F20\") : Color.parseColor(\"#FFFFFF\"));",
-              "    int brd = user ? 0 : (dark ? safeColor(cBorderDark, \"#33363A\") : safeColor(cBorderLight, \"#E2E8F0\"));",
-              "    b.setBackground(cardBg(bg, 18, brd));",
-              "    TextView wTv = new TextView(this); wTv.setText(who); wTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11); wTv.setTypeface(Typeface.DEFAULT_BOLD);",
-              "    wTv.setTextColor(user ? Color.parseColor(\"#DBEAFE\") : (dark ? safeColor(cAccentDark, \"#8AB4F8\") : safeColor(cAccentLight, \"#1A73E8\")));",
-              "    TextView mTv = new TextView(this); mTv.setText(text); mTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);",
-              "    mTv.setTextColor(user ? Color.WHITE : (dark ? safeColor(cTextDark, \"#E3E3E3\") : safeColor(cTextLight, \"#1F1F1F\")));",
-              "    LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);",
-              "    mLp.topMargin = dp(2); mTv.setLayoutParams(mLp);",
-              "    b.addView(wTv); b.addView(mTv); chatList.addView(b);",
-              "    scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));",
-              "  }",
-              "  @Override",
-              "  protected void onDestroy() { pool.shutdownNow(); super.onDestroy(); }",
-              "}"
-            ].join("\n");
-
-            fs.writeFileSync(mainPath, javaLines, "utf8");
-          }
-          '
+              code = (
+                  "package " + pkg + ";\n"
+                  "import android.Manifest;\n"
+                  "import android.app.Activity;\n"
+                  "import android.app.AlertDialog;\n"
+                  "import android.content.Context;\n"
+                  "import android.content.pm.PackageManager;\n"
+                  "import android.graphics.Color;\n"
+                  "import android.graphics.Typeface;\n"
+                  "import android.graphics.drawable.GradientDrawable;\n"
+                  "import android.os.Build;\n"
+                  "import android.os.Bundle;\n"
+                  "import android.text.InputType;\n"
+                  "import android.util.TypedValue;\n"
+                  "import android.view.Gravity;\n"
+                  "import android.view.View;\n"
+                  "import android.view.ViewGroup;\n"
+                  "import android.view.Window;\n"
+                  "import android.widget.Button;\n"
+                  "import android.widget.EditText;\n"
+                  "import android.widget.HorizontalScrollView;\n"
+                  "import android.widget.LinearLayout;\n"
+                  "import android.widget.ScrollView;\n"
+                  "import android.widget.TextView;\n"
+                  "import java.io.BufferedReader;\n"
+                  "import java.io.InputStreamReader;\n"
+                  "import java.io.OutputStream;\n"
+                  "import java.net.HttpURLConnection;\n"
+                  "import java.net.URL;\n"
+                  "import java.nio.charset.StandardCharsets;\n"
+                  "import java.util.ArrayList;\n"
+                  "import java.util.List;\n"
+                  "import java.util.concurrent.ExecutorService;\n"
+                  "import java.util.concurrent.Executors;\n"
+                  "import org.json.JSONArray;\n"
+                  "import org.json.JSONObject;\n"
+                  "public class MainActivity extends Activity {\n"
+                  "  private static final String PREFS = \"alamin_clouds_prefs\";\n"
+                  "  private static final String K_TOK = \"token\";\n"
+                  "  private static final String K_EP = \"endpoint\";\n"
+                  "  private static final String K_UI = \"ui_cfg\";\n"
+                  "  private static final String K_CARDS = \"ui_cards\";\n"
+                  "  private static final String DEF_EP = \"http://127.0.0.1:5055/api/chat\";\n"
+                  "  private final ExecutorService pool = Executors.newSingleThreadExecutor();\n"
+                  "  private LinearLayout root, topBar, statusCard, quickRow, inputBar, chatList;\n"
+                  "  private ScrollView scroll;\n"
+                  "  private EditText input;\n"
+                  "  private TextView titleTv, statusTv, tokenTv;\n"
+                  "  private Button syncBtn, tokBtn, thmBtn, sendBtn;\n"
+                  "  private boolean dark = false;\n"
+                  "  private String uiTitle = \"ALAMIN CLOUDS\";\n"
+                  "  private String uiStatus = \"Offline + Termux 5055\";\n"
+                  "  private String uiHint = \"Ask ALAMIN CLOUDS...\";\n"
+                  "  private String cBgL = \"#F8FAFC\", cCardL = \"#F0F4F9\", cTxtL = \"#1F1F1F\", cMutL = \"#5F6368\", cBrdL = \"#DCE3EC\", cAccL = \"#1A73E8\";\n"
+                  "  private String cBgD = \"#131314\", cCardD = \"#1E1F20\", cTxtD = \"#E3E3E3\", cMutD = \"#9AA0A6\", cBrdD = \"#33363A\", cAccD = \"#8AB4F8\";\n"
+                  "  @Override\n"
+                  "  protected void onCreate(Bundle savedInstanceState) {\n"
+                  "    super.onCreate(savedInstanceState);\n"
+                  "    Window w = getWindow();\n"
+                  "    if (w != null) {\n"
+                  "      w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);\n"
+                  "      w.setStatusBarColor(Color.parseColor(\"#F8FAFC\"));\n"
+                  "      w.setNavigationBarColor(Color.parseColor(\"#F8FAFC\"));\n"
+                  "    }\n"
+                  "    askPerms();\n"
+                  "    buildUI();\n"
+                  "    loadCachedUi(true);\n"
+                  "    applyTheme();\n"
+                  "    addMsg(\"ALAMIN CLOUDS\", \"Native Auto-Sync UI চালু হয়েছে! অফলাইনে কোডিং, Termux (127.0.0.1:5055) সার্ভার, Auto-Sync UI এবং Token সেট/চেঞ্জ সব প্রস্তুত।\", false);\n"
+                  "    syncUi(false);\n"
+                  "  }\n"
+                  "  @Override\n"
+                  "  protected void onResume() {\n"
+                  "    super.onResume();\n"
+                  "    syncUi(false);\n"
+                  "  }\n"
+                  "  private void askPerms() {\n"
+                  "    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;\n"
+                  "    List<String> req = new ArrayList<>();\n"
+                  "    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {\n"
+                  "      if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) req.add(Manifest.permission.POST_NOTIFICATIONS);\n"
+                  "      if (checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) req.add(Manifest.permission.READ_MEDIA_IMAGES);\n"
+                  "    } else {\n"
+                  "      if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) req.add(Manifest.permission.READ_EXTERNAL_STORAGE);\n"
+                  "    }\n"
+                  "    if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) req.add(Manifest.permission.CAMERA);\n"
+                  "    if (!req.isEmpty()) requestPermissions(req.toArray(new String[0]), 2055);\n"
+                  "  }\n"
+                  "  private int dp(int v) {\n"
+                  "    return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()));\n"
+                  "  }\n"
+                  "  private int clr(String h, String fb) {\n"
+                  "    try { return Color.parseColor(h.trim()); } catch (Exception e) { return Color.parseColor(fb); }\n"
+                  "  }\n"
+                  "  private GradientDrawable pill(int bg, int rDp, int stroke) {\n"
+                  "    GradientDrawable g = new GradientDrawable();\n"
+                  "    g.setColor(bg);\n"
+                  "    g.setCornerRadius(dp(rDp));\n"
+                  "    if (stroke != 0) g.setStroke(dp(1), stroke);\n"
+                  "    return g;\n"
+                  "  }\n"
+                  "  private void buildUI() {\n"
+                  "    root = new LinearLayout(this);\n"
+                  "    root.setOrientation(LinearLayout.VERTICAL);\n"
+                  "    root.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));\n"
+                  "    topBar = new LinearLayout(this);\n"
+                  "    topBar.setOrientation(LinearLayout.HORIZONTAL);\n"
+                  "    topBar.setGravity(Gravity.CENTER_VERTICAL);\n"
+                  "    topBar.setPadding(dp(12), dp(16), dp(12), dp(10));\n"
+                  "    topBar.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));\n"
+                  "    titleTv = new TextView(this);\n"
+                  "    titleTv.setText(uiTitle);\n"
+                  "    titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);\n"
+                  "    titleTv.setTypeface(Typeface.DEFAULT_BOLD);\n"
+                  "    titleTv.setSingleLine(true);\n"
+                  "    LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.35f);\n"
+                  "    tLp.setMarginEnd(dp(6));\n"
+                  "    titleTv.setLayoutParams(tLp);\n"
+                  "    syncBtn = new Button(this);\n"
+                  "    syncBtn.setText(\"Sync\");\n"
+                  "    syncBtn.setAllCaps(false);\n"
+                  "    syncBtn.setSingleLine(true);\n"
+                  "    syncBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);\n"
+                  "    syncBtn.setPadding(dp(8), dp(2), dp(8), dp(2));\n"
+                  "    LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32));\n"
+                  "    sLp.setMarginEnd(dp(4));\n"
+                  "    syncBtn.setLayoutParams(sLp);\n"
+                  "    syncBtn.setOnClickListener(v -> syncUi(true));\n"
+                  "    tokBtn = new Button(this);\n"
+                  "    tokBtn.setText(\"Token\");\n"
+                  "    tokBtn.setAllCaps(false);\n"
+                  "    tokBtn.setSingleLine(true);\n"
+                  "    tokBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);\n"
+                  "    tokBtn.setPadding(dp(8), dp(2), dp(8), dp(2));\n"
+                  "    LinearLayout.LayoutParams tokLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32));\n"
+                  "    tokLp.setMarginEnd(dp(4));\n"
+                  "    tokBtn.setLayoutParams(tokLp);\n"
+                  "    tokBtn.setOnClickListener(v -> openTokenModal());\n"
+                  "    thmBtn = new Button(this);\n"
+                  "    thmBtn.setText(\"Theme\");\n"
+                  "    thmBtn.setAllCaps(false);\n"
+                  "    thmBtn.setSingleLine(true);\n"
+                  "    thmBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);\n"
+                  "    thmBtn.setPadding(dp(8), dp(2), dp(8), dp(2));\n"
+                  "    thmBtn.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)));\n"
+                  "    thmBtn.setOnClickListener(v -> { dark = !dark; applyTheme(); });\n"
+                  "    topBar.addView(titleTv); topBar.addView(syncBtn); topBar.addView(tokBtn); topBar.addView(thmBtn);\n"
+                  "    root.addView(topBar);\n"
+                  "    statusCard = new LinearLayout(this);\n"
+                  "    statusCard.setOrientation(LinearLayout.HORIZONTAL);\n"
+                  "    statusCard.setGravity(Gravity.CENTER_VERTICAL);\n"
+                  "    statusCard.setPadding(dp(12), dp(8), dp(12), dp(8));\n"
+                  "    LinearLayout.LayoutParams scLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);\n"
+                  "    scLp.setMargins(dp(12), dp(2), dp(12), dp(6));\n"
+                  "    statusCard.setLayoutParams(scLp);\n"
+                  "    statusTv = new TextView(this);\n"
+                  "    statusTv.setText(uiStatus);\n"
+                  "    statusTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);\n"
+                  "    statusTv.setTypeface(Typeface.DEFAULT_BOLD);\n"
+                  "    statusTv.setSingleLine(true);\n"
+                  "    LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);\n"
+                  "    stLp.setMarginEnd(dp(8));\n"
+                  "    statusTv.setLayoutParams(stLp);\n"
+                  "    tokenTv = new TextView(this);\n"
+                  "    tokenTv.setText(getTokenLabel());\n"
+                  "    tokenTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);\n"
+                  "    tokenTv.setSingleLine(true);\n"
+                  "    statusCard.addView(statusTv); statusCard.addView(tokenTv);\n"
+                  "    root.addView(statusCard);\n"
+                  "    HorizontalScrollView qScroll = new HorizontalScrollView(this);\n"
+                  "    qScroll.setHorizontalScrollBarEnabled(false);\n"
+                  "    qScroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));\n"
+                  "    quickRow = new LinearLayout(this);\n"
+                  "    quickRow.setOrientation(LinearLayout.HORIZONTAL);\n"
+                  "    quickRow.setPadding(dp(12), dp(2), dp(12), dp(6));\n"
+                  "    qScroll.addView(quickRow);\n"
+                  "    root.addView(qScroll);\n"
+                  "    renderChips(null);\n"
+                  "    scroll = new ScrollView(this);\n"
+                  "    scroll.setFillViewport(true);\n"
+                  "    scroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));\n"
+                  "    chatList = new LinearLayout(this);\n"
+                  "    chatList.setOrientation(LinearLayout.VERTICAL);\n"
+                  "    chatList.setPadding(dp(12), dp(6), dp(12), dp(14));\n"
+                  "    chatList.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));\n"
+                  "    scroll.addView(chatList);\n"
+                  "    root.addView(scroll);\n"
+                  "    inputBar = new LinearLayout(this);\n"
+                  "    inputBar.setOrientation(LinearLayout.HORIZONTAL);\n"
+                  "    inputBar.setGravity(Gravity.CENTER_VERTICAL);\n"
+                  "    inputBar.setPadding(dp(10), dp(6), dp(10), dp(6));\n"
+                  "    LinearLayout.LayoutParams inBarLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);\n"
+                  "    inBarLp.setMargins(dp(10), dp(4), dp(10), dp(10));\n"
+                  "    inputBar.setLayoutParams(inBarLp);\n"
+                  "    input = new EditText(this);\n"
+                  "    input.setHint(uiHint);\n"
+                  "    input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);\n"
+                  "    input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);\n"
+                  "    input.setMaxLines(3);\n"
+                  "    input.setBackgroundColor(Color.TRANSPARENT);\n"
+                  "    input.setPadding(dp(8), dp(6), dp(8), dp(6));\n"
+                  "    LinearLayout.LayoutParams inpLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);\n"
+                  "    inpLp.setMarginEnd(dp(6));\n"
+                  "    input.setLayoutParams(inpLp);\n"
+                  "    sendBtn = new Button(this);\n"
+                  "    sendBtn.setText(\"Send\");\n"
+                  "    sendBtn.setAllCaps(false);\n"
+                  "    sendBtn.setSingleLine(true);\n"
+                  "    sendBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);\n"
+                  "    sendBtn.setPadding(dp(12), dp(4), dp(12), dp(4));\n"
+                  "    sendBtn.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)));\n"
+                  "    sendBtn.setOnClickListener(v -> sendPrompt());\n"
+                  "    inputBar.addView(input); inputBar.addView(sendBtn);\n"
+                  "    root.addView(inputBar);\n"
+                  "    setContentView(root);\n"
+                  "  }\n"
+                  "  private void renderChips(JSONArray arr) {\n"
+                  "    if (quickRow == null) return;\n"
+                  "    quickRow.removeAllViews();\n"
+                  "    List<String> list = new ArrayList<>();\n"
+                  "    if (arr != null) {\n"
+                  "      for (int i = 0; i < arr.length(); i++) {\n"
+                  "        String s = arr.optString(i, \"\").trim();\n"
+                  "        if (!s.isEmpty()) list.add(s);\n"
+                  "      }\n"
+                  "    }\n"
+                  "    if (list.isEmpty()) { list.add(\"Termux Status\"); list.add(\"Offline Code\"); list.add(\"Clear Chat\"); }\n"
+                  "    int cBg = dark ? clr(cCardD, \"#1E1F20\") : clr(cCardL, \"#F0F4F9\");\n"
+                  "    int cTx = dark ? clr(cTxtD, \"#E3E3E3\") : clr(cTxtL, \"#1F1F1F\");\n"
+                  "    int cBr = dark ? clr(cBrdD, \"#33363A\") : clr(cBrdL, \"#DCE3EC\");\n"
+                  "    for (final String lbl : list) {\n"
+                  "      Button b = new Button(this);\n"
+                  "      b.setText(lbl); b.setAllCaps(false); b.setSingleLine(true);\n"
+                  "      b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);\n"
+                  "      b.setPadding(dp(10), dp(2), dp(10), dp(2));\n"
+                  "      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(30));\n"
+                  "      lp.setMarginEnd(dp(6)); b.setLayoutParams(lp);\n"
+                  "      b.setBackground(pill(cBg, 14, cBr)); b.setTextColor(cTx);\n"
+                  "      b.setOnClickListener(v -> {\n"
+                  "        if (\"Clear Chat\".equalsIgnoreCase(lbl)) { chatList.removeAllViews(); addMsg(uiTitle, \"চ্যাট পরিষ্কার করা হয়েছে।\", false); }\n"
+                  "        else { input.setText(lbl); sendPrompt(); }\n"
+                  "      });\n"
+                  "      quickRow.addView(b);\n"
+                  "    }\n"
+                  "  }\n"
+                  "  private void applyUi(String raw, boolean cards) {\n"
+                  "    if (raw == null || raw.trim().isEmpty()) return;\n"
+                  "    try {\n"
+                  "      JSONObject o = new JSONObject(raw.trim());\n"
+                  "      if (o.has(\"dark\")) dark = o.optBoolean(\"dark\", dark);\n"
+                  "      uiTitle = o.optString(\"title\", uiTitle);\n"
+                  "      uiStatus = o.optString(\"status\", uiStatus);\n"
+                  "      uiHint = o.optString(\"hint\", uiHint);\n"
+                  "      cBgL = o.optString(\"bg_light\", cBgL); cCardL = o.optString(\"card_light\", cCardL); cTxtL = o.optString(\"text_light\", cTxtL);\n"
+                  "      cMutL = o.optString(\"muted_light\", cMutL); cBrdL = o.optString(\"border_light\", cBrdL); cAccL = o.optString(\"accent_light\", cAccL);\n"
+                  "      cBgD = o.optString(\"bg_dark\", cBgD); cCardD = o.optString(\"card_dark\", cCardD); cTxtD = o.optString(\"text_dark\", cTxtD);\n"
+                  "      cMutD = o.optString(\"muted_dark\", cMutD); cBrdD = o.optString(\"border_dark\", cBrdD); cAccD = o.optString(\"accent_dark\", cAccD);\n"
+                  "      String ep = o.optString(\"endpoint\", \"\").trim();\n"
+                  "      if (!ep.isEmpty()) getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(K_EP, ep).apply();\n"
+                  "      titleTv.setText(uiTitle); statusTv.setText(uiStatus); input.setHint(uiHint);\n"
+                  "      renderChips(o.optJSONArray(\"quick_actions\")); applyTheme();\n"
+                  "      if (cards && o.has(\"cards\")) {\n"
+                  "        JSONArray ca = o.optJSONArray(\"cards\");\n"
+                  "        if (ca != null && ca.length() > 0) {\n"
+                  "          String sig = ca.toString();\n"
+                  "          String prev = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(K_CARDS, \"\");\n"
+                  "          if (!sig.equals(prev)) {\n"
+                  "            getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(K_CARDS, sig).apply();\n"
+                  "            for (int i = 0; i < ca.length(); i++) {\n"
+                  "              JSONObject it = ca.optJSONObject(i);\n"
+                  "              if (it != null) { String bd = it.optString(\"body\", \"\"); if (!bd.isEmpty()) addMsg(it.optString(\"title\", uiTitle), bd, false); }\n"
+                  "            }\n"
+                  "          }\n"
+                  "        }\n"
+                  "      }\n"
+                  "    } catch (Exception ignored) {}\n"
+                  "  }\n"
+                  "  private void loadCachedUi(boolean cards) {\n"
+                  "    String s = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(K_UI, \"\");\n"
+                  "    if (!s.isEmpty()) applyUi(s, cards);\n"
+                  "  }\n"
+                  "  private void syncUi(boolean manual) {\n"
+                  "    final String ep = readEndpoint();\n"
+                  "    final String uiUrl = ep.endsWith(\"/api/chat\") ? ep.substring(0, ep.length() - 9) + \"/api/ui\" : \"http://127.0.0.1:5055/api/ui\";\n"
+                  "    pool.execute(() -> {\n"
+                  "      HttpURLConnection c = null;\n"
+                  "      try {\n"
+                  "        c = (HttpURLConnection) new URL(uiUrl).openConnection();\n"
+                  "        c.setConnectTimeout(1000); c.setReadTimeout(2500); c.setRequestMethod(\"GET\");\n"
+                  "        if (c.getResponseCode() >= 200 && c.getResponseCode() < 300) {\n"
+                  "          StringBuilder sb = new StringBuilder();\n"
+                  "          try (BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {\n"
+                  "            String line; while ((line = br.readLine()) != null) sb.append(line);\n"
+                  "          }\n"
+                  "          final String body = sb.toString().trim();\n"
+                  "          if (!body.isEmpty() && body.startsWith(\"{\")) {\n"
+                  "            getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(K_UI, body).apply();\n"
+                  "            runOnUiThread(() -> { applyUi(body, true); if (manual) addMsg(uiTitle, \"Termux থেকে নতুন UI অটো-আপডেট হয়েছে!\", false); });\n"
+                  "            return;\n"
+                  "          }\n"
+                  "        }\n"
+                  "      } catch (Exception ignored) {} finally { if (c != null) c.disconnect(); }\n"
+                  "      if (manual) runOnUiThread(() -> addMsg(uiTitle, \"Termux UI সার্ভার (127.0.0.1:5055/api/ui) অফলাইনে আছে—লোকাল UI সক্রিয় রয়েছে।\", false));\n"
+                  "    });\n"
+                  "  }\n"
+                  "  private void applyTheme() {\n"
+                  "    int bg = dark ? clr(cBgD, \"#131314\") : clr(cBgL, \"#F8FAFC\");\n"
+                  "    int card = dark ? clr(cCardD, \"#1E1F20\") : clr(cCardL, \"#F0F4F9\");\n"
+                  "    int txt = dark ? clr(cTxtD, \"#E3E3E3\") : clr(cTxtL, \"#1F1F1F\");\n"
+                  "    int muted = dark ? clr(cMutD, \"#9AA0A6\") : clr(cMutL, \"#5F6368\");\n"
+                  "    int brd = dark ? clr(cBrdD, \"#33363A\") : clr(cBrdL, \"#DCE3EC\");\n"
+                  "    int accent = dark ? clr(cAccD, \"#8AB4F8\") : clr(cAccL, \"#1A73E8\");\n"
+                  "    root.setBackgroundColor(bg); topBar.setBackgroundColor(bg); titleTv.setTextColor(txt);\n"
+                  "    statusCard.setBackground(pill(card, 16, brd)); statusTv.setTextColor(accent); tokenTv.setTextColor(muted);\n"
+                  "    inputBar.setBackground(pill(card, 22, brd)); input.setTextColor(txt); input.setHintTextColor(muted);\n"
+                  "    syncBtn.setBackground(pill(bg, 14, brd)); syncBtn.setTextColor(accent);\n"
+                  "    tokBtn.setBackground(pill(accent, 14, 0)); tokBtn.setTextColor(dark ? Color.parseColor(\"#0F172A\") : Color.WHITE);\n"
+                  "    thmBtn.setBackground(pill(bg, 14, brd)); thmBtn.setTextColor(txt);\n"
+                  "    sendBtn.setBackground(pill(clr(cAccL, \"#1A73E8\"), 14, 0)); sendBtn.setTextColor(Color.WHITE);\n"
+                  "    if (getWindow() != null) { getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg); }\n"
+                  "  }\n"
+                  "  private String readToken() { return getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(K_TOK, \"\"); }\n"
+                  "  private String readEndpoint() { return getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(K_EP, DEF_EP); }\n"
+                  "  private String getTokenLabel() {\n"
+                  "    String t = readToken().trim();\n"
+                  "    if (t.isEmpty()) return \"Token: None\";\n"
+                  "    return t.length() <= 6 ? \"Token: ***\" : \"Token: \" + t.substring(0, 3) + \"...\" + t.substring(t.length() - 3);\n"
+                  "  }\n"
+                  "  private void openTokenModal() {\n"
+                  "    LinearLayout box = new LinearLayout(this);\n"
+                  "    box.setOrientation(LinearLayout.VERTICAL);\n"
+                  "    box.setPadding(dp(18), dp(12), dp(18), dp(6));\n"
+                  "    final EditText tokBox = new EditText(this); tokBox.setHint(\"নতুন Token লিখুন বা পরিবর্তন করুন\"); tokBox.setText(readToken()); tokBox.setSingleLine(true);\n"
+                  "    final EditText epBox = new EditText(this); epBox.setHint(\"Endpoint URL\"); epBox.setText(readEndpoint()); epBox.setSingleLine(true);\n"
+                  "    box.addView(tokBox); box.addView(epBox);\n"
+                  "    new AlertDialog.Builder(this).setTitle(\"Token & Termux Endpoint\").setView(box)\n"
+                  "      .setPositiveButton(\"Save\", (d, w) -> {\n"
+                  "        String ep = epBox.getText().toString().trim(); if (ep.isEmpty()) ep = DEF_EP;\n"
+                  "        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(K_TOK, tokBox.getText().toString().trim()).putString(K_EP, ep).apply();\n"
+                  "        tokenTv.setText(getTokenLabel());\n"
+                  "        addMsg(uiTitle, \"টোকেন সেভ/আপডেট হয়েছে (\" + getTokenLabel() + \")।\", false);\n"
+                  "      })\n"
+                  "      .setNeutralButton(\"Change / Clear\", (d, w) -> {\n"
+                  "        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(K_TOK).apply();\n"
+                  "        tokenTv.setText(getTokenLabel());\n"
+                  "        addMsg(uiTitle, \"আগের টোকেন ক্লিয়ার করা হয়েছে। Token বাটনে গিয়ে নতুন টোকেন দিন।\", false);\n"
+                  "      })\n"
+                  "      .setNegativeButton(\"Cancel\", null).show();\n"
+                  "  }\n"
+                  "  private String cleanReply(String raw) {\n"
+                  "    if (raw == null || raw.trim().isEmpty()) return null;\n"
+                  "    String t = raw.trim();\n"
+                  "    try {\n"
+                  "      if (t.startsWith(\"{\")) {\n"
+                  "        JSONObject o = new JSONObject(t);\n"
+                  "        if (o.has(\"ui\")) {\n"
+                  "          Object u = o.get(\"ui\");\n"
+                  "          String uStr = (u instanceof JSONObject) ? u.toString() : o.optString(\"ui\", \"\");\n"
+                  "          if (!uStr.isEmpty() && uStr.trim().startsWith(\"{\")) {\n"
+                  "            getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(K_UI, uStr).apply();\n"
+                  "            runOnUiThread(() -> applyUi(uStr, true));\n"
+                  "          }\n"
+                  "        }\n"
+                  "        String m = o.optString(\"reply\", \"\");\n"
+                  "        if (m.isEmpty()) m = o.optString(\"response\", \"\");\n"
+                  "        if (m.isEmpty()) m = o.optString(\"message\", \"\");\n"
+                  "        if (m.isEmpty()) m = o.optString(\"text\", \"\");\n"
+                  "        if (!m.isEmpty()) return m;\n"
+                  "      }\n"
+                  "    } catch (Exception ignored) {}\n"
+                  "    return t;\n"
+                  "  }\n"
+                  "  private void sendPrompt() {\n"
+                  "    String q = input.getText().toString().trim(); if (q.isEmpty()) return;\n"
+                  "    input.setText(\"\"); addMsg(\"You\", q, true); statusTv.setText(\"Working...\");\n"
+                  "    final String tok = readToken(), ep = readEndpoint();\n"
+                  "    pool.execute(() -> {\n"
+                  "      String ans = callApi(ep, tok, q);\n"
+                  "      if (ans == null) ans = offlineReply(q, tok);\n"
+                  "      final String out = ans;\n"
+                  "      runOnUiThread(() -> { addMsg(uiTitle, out, false); statusTv.setText(uiStatus); });\n"
+                  "    });\n"
+                  "  }\n"
+                  "  private String callApi(String ep, String tok, String q) {\n"
+                  "    HttpURLConnection c = null;\n"
+                  "    try {\n"
+                  "      c = (HttpURLConnection) new URL(ep).openConnection();\n"
+                  "      c.setConnectTimeout(1200); c.setReadTimeout(4500); c.setRequestMethod(\"POST\"); c.setDoOutput(true);\n"
+                  "      c.setRequestProperty(\"Content-Type\", \"application/json; charset=UTF-8\");\n"
+                  "      if (!tok.isEmpty()) { c.setRequestProperty(\"Authorization\", \"Bearer \" + tok); c.setRequestProperty(\"X-Bot-Token\", tok); }\n"
+                  "      JSONObject reqObj = new JSONObject();\n"
+                  "      reqObj.put(\"message\", q);\n"
+                  "      reqObj.put(\"token\", tok);\n"
+                  "      try (OutputStream os = c.getOutputStream()) { os.write(reqObj.toString().getBytes(StandardCharsets.UTF_8)); }\n"
+                  "      if (c.getResponseCode() >= 200 && c.getResponseCode() < 300) {\n"
+                  "        StringBuilder sb = new StringBuilder();\n"
+                  "        try (BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {\n"
+                  "          String line; while ((line = br.readLine()) != null) sb.append(line);\n"
+                  "        }\n"
+                  "        return cleanReply(sb.toString());\n"
+                  "      }\n"
+                  "      return null;\n"
+                  "    } catch (Exception e) { return null; } finally { if (c != null) c.disconnect(); }\n"
+                  "  }\n"
+                  "  private String offlineReply(String q, String tok) {\n"
+                  "    String low = q.toLowerCase();\n"
+                  "    String tInfo = tok.isEmpty() ? \"Token সেট করা নেই (Token বাটনে দিন)\" : \"Token সক্রিয় (\" + getTokenLabel() + \")\";\n"
+                  "    if (low.contains(\"termux\") || low.contains(\"python\") || low.contains(\"code\") || low.contains(\"কোড\")) {\n"
+                  "      return \"Offline Coding Helper:\\n• termux-wake-lock\\n• cd ~/my-ai-5055 && python3 app.py\\n• \" + tInfo;\n"
+                  "    }\n"
+                  "    return \"Offline Ready:\\n\\\"\" + q + \"\\\"\\n\\n• অফলাইন লোকাল মোড সক্রিয় আছে।\\n• Termux 5055 চালু থাকলে লাইভ রেসপন্স যুক্ত হবে।\\n• \" + tInfo;\n"
+                  "  }\n"
+                  "  private void addMsg(String who, String text, boolean user) {\n"
+                  "    LinearLayout b = new LinearLayout(this);\n"
+                  "    b.setOrientation(LinearLayout.VERTICAL); b.setPadding(dp(14), dp(10), dp(14), dp(10));\n"
+                  "    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);\n"
+                  "    lp.setMargins(user ? dp(52) : dp(2), dp(5), user ? dp(2) : dp(52), dp(5));\n"
+                  "    lp.gravity = user ? Gravity.END : Gravity.START; b.setLayoutParams(lp);\n"
+                  "    int bg = user ? clr(cAccL, \"#1A73E8\") : (dark ? clr(cCardD, \"#1E1F20\") : Color.parseColor(\"#FFFFFF\"));\n"
+                  "    int brd = user ? 0 : (dark ? clr(cBrdD, \"#33363A\") : clr(cBrdL, \"#E2E8F0\"));\n"
+                  "    b.setBackground(pill(bg, 18, brd));\n"
+                  "    TextView wTv = new TextView(this); wTv.setText(who); wTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11); wTv.setTypeface(Typeface.DEFAULT_BOLD);\n"
+                  "    wTv.setTextColor(user ? Color.parseColor(\"#DBEAFE\") : (dark ? clr(cAccD, \"#8AB4F8\") : clr(cAccL, \"#1A73E8\")));\n"
+                  "    TextView mTv = new TextView(this); mTv.setText(text); mTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);\n"
+                  "    mTv.setTextColor(user ? Color.WHITE : (dark ? clr(cTxtD, \"#E3E3E3\") : clr(cTxtL, \"#1F1F1F\")));\n"
+                  "    LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);\n"
+                  "    mLp.topMargin = dp(2); mTv.setLayoutParams(mLp);\n"
+                  "    b.addView(wTv); b.addView(mTv); chatList.addView(b);\n"
+                  "    scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));\n"
+                  "  }\n"
+                  "  @Override\n"
+                  "  protected void onDestroy() { pool.shutdownNow(); super.onDestroy(); }\n"
+                  "}\n"
+              )
+              with open(main_java, "w", encoding="utf-8") as f:
+                  f.write(code)
+          EOF
+          python3 fix_android.py
+          npx cap sync android
 
       - name: Build Debug APK
         run: |
